@@ -41,6 +41,7 @@ function finishLine(){
 function playLine(){
   stopText();
   room.talk();
+  if(!presets && !loadingPresets)loadPictures().catch(()=>{});
   const [who,text]=lines()[line], chars=Array.from(text);
   edit.hidden=change.hidden=!me;
   back.disabled=line===0;

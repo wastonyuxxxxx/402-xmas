@@ -124,6 +124,7 @@ const room = (() => {
   }
   soundButton.addEventListener('click', toggleSound);
   scene.addEventListener('click', event => {
+    if (inRoom() && videos[shot].paused) videos[shot].play().catch(() => {});
     if (!soundButton.contains(event.target)) unlock();
   }, true);
   document.addEventListener('keydown', event => {
@@ -135,6 +136,7 @@ const room = (() => {
   const fire = document.createElement('video');
   fire.muted = true;
   fire.loop = fire.playsInline = true;
+  fire.preload = 'none';
   fire.src = videos[1].src;
   let paintTask;
   function paint() {
@@ -205,6 +207,7 @@ const room = (() => {
     scene.dataset.phase = 'intro';
     handset.inert = true;
     background.hidden = target.hidden = false;
+    if (kind === 'phone' && !fire.readyState) fire.preload = 'auto';
     target.dataset.target = kind;
     target.title = kind === 'mouse' ? '小鼠' : '手机';
     target.setAttribute('aria-label', target.title);
