@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#180e0b">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>402 · 平安夜来信</title>
+  <link rel="stylesheet" href="style.css">
+<meta name="shared" content="" data-api="https://room402-christmas-7fx2.cuppedgiraffe2.chatgpt.site"></head>
+<body>
+<main id="scene" data-phase="intro">
+  <div class="room"><canvas id="hearth" width="720" height="720"></canvas></div>
+  <div class="movie" aria-hidden="true">
+    <video loop muted preload="auto" playsinline webkit-playsinline src="assets/side.mp4"></video>
+    <video loop muted preload="auto" playsinline webkit-playsinline src="assets/front.mp4" hidden></video>
+    <video loop muted preload="auto" playsinline webkit-playsinline src="assets/high.mp4" hidden></video>
+  </div>
+  <audio id="ring" loop preload="auto" src="assets/ring.m4a"></audio>
+  <div class="shade"></div>
+  <button id="switch-view" aria-label="切换视角"></button>
+  <button id="pickup" aria-label="小鼠" hidden></button>
+  <div id="embers"></div>
+  <div id="handset" aria-label="手机" inert>
+    <canvas id="shell" width="108" height="228" aria-hidden="true"></canvas>
+    <div id="screen">
+      <div class="status">
+        <svg viewBox="0 0 24 12" aria-label="信号"><path d="M0 0h7L4 6v6H3V6zm8 9h2v3H8zm4-3h2v6h-2zm4-3h2v9h-2zm4-3h2v12h-2z"/></svg>
+        <span id="caption">通讯录</span>
+        <svg viewBox="0 0 24 12" aria-label="电量"><path fill-rule="evenodd" d="M1 1h20v3h2v4h-2v3H1zm2 2v6h16V3zm1 1h4v4H4zm5 0h4v4H9zm5 0h4v4h-4z"/></svg>
+      </div>
+      <div id="display" aria-live="polite"></div>
+      <div id="soft"><button id="cancel"></button><button id="upload-btn" hidden>上传照片</button><button id="action"></button></div>
+      <input type="file" accept="image/*" hidden id="upload">
+    </div>
+    <div id="keys">
+      <button data-key="back" aria-label="返回">C</button>
+      <button data-key="ok" aria-label="确认"></button>
+      <button data-key="up" aria-label="向上">▲</button>
+      <button data-key="down" aria-label="向下">▼</button>
+    </div>
+  </div>
+  <button id="dialog" aria-label="继续对话">
+    <span class="inlay"></span>
+    <canvas id="portrait" width="80" height="80" aria-hidden="true"></canvas>
+    <span class="lines"><span class="name">小老鼠</span><span id="speech"></span></span>
+    <span class="next"></span>
+  </button>
+  <nav id="choices" aria-label="对白操作">
+    <button id="back-line">回看</button><button id="skip-lines">快进</button>
+    <span></span><button id="my-card" hidden>我的名片</button><button id="switch-id" hidden>切换身份</button>
+    <button id="close-talk" aria-label="收起对白">×</button>
+  </nav>
+  <button id="put-down">放下手机</button>
+  <div class="tools">
+    <button id="sound" aria-label="开启声音" title="开启声音" aria-pressed="false">
+      <svg viewBox="0 0 20 20">
+        <path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1z"/>
+        <path class="on" d="M12 7h2v6h-2zm3-3h2v2h2v8h-2v2h-2v-2h1V6h-1z"/>
+        <path class="off" d="M12 7h2v2h2V7h2v2h-2v2h2v2h-2v-2h-2v2h-2v-2h2V9h-2z"/>
+      </svg>
+    </button>
+  </div>
+</main>
+<script src="story.js"></script>
+<script src="portrait.js"></script>
+<script src="room.js"></script>
+<script src="cards.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
