@@ -71,7 +71,7 @@ function waitPhone(resume=false){
   room.wait('phone',()=>{
     // Fetch while the phone travels up from the floor.
     if(!resume)me ? namePage({...me}) : directory();
-    else if(page==='list')directory();
+    else if(page==='list'||page==='directory-error')directory();
     room.pickup(()=>{});
   });
 }
@@ -134,9 +134,16 @@ function errorScreen(message,retry,leave=directory){
   frame('error','通讯录','返回',leave,'重试',retry);
   display.append(element('span','notice',message));
 }
+// Names and existing cards must not wait for the separate portrait download.
 function loadPictures(){
-  if(!loadingPresets)loadingPresets=cards.portraits()
-    .then(data=>presets=data).finally(()=>loadingPresets=null);
+  if(presets)return Promise.resolve(presets);
+  if(!loadingPresets)loadingPresets=cards.portraits().then(data=>{
+    if(!Array.from({length:8},(_,i)=>data?.['p'+(i+1)]).every(src=>src?.startsWith('data:image/webp;base64,')))
+      throw new Error('头像没有下载完整。');
+    presets=data;
+    display.querySelectorAll('img[data-preset]').forEach(img=>{img.src=data[img.dataset.preset]});
+    return data;
+  }).finally(()=>loadingPresets=null);
   return loadingPresets;
 }
 const side=48;
@@ -155,7 +162,9 @@ function avatarOf(value){
   }
   const img=element('img','preset');
   img.alt='';img.draggable=false;
-  img.src=presets[value];
+  img.dataset.preset=value;
+  if(presets)img.src=presets[value];
+  else img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path fill="#32431f" d="M4 1h4v1h1v4H8v1H4V6H3V2h1zM2 9h2V8h4v1h2v2H2z"/></svg>');
   return img;
 }
 // Only the confirmed 48 x 48 colour samples travel to the shared service.
@@ -216,13 +225,17 @@ function showList(data){
   display.scrollTop=previousScroll;
 }
 async function directory(){
-  frame('loading','通讯录','放下',pausePhone,'',()=>{});
+  frame('loading','通讯录','返回',pausePhone,'',()=>{});
   action.disabled=true;
   display.append(element('span','notice','正在读取…'));
   try{
-    const [data]=await Promise.all([cards.list(),presets||loadPictures()]);
+    const data=await cards.list();
     showList(data);
-  }catch(e){errorScreen(e.message,directory,pausePhone)}
+    if(!presets)loadPictures().catch(()=>{});
+  }catch(e){
+    errorScreen(e.message,directory,pausePhone);
+    page='directory-error';
+  }
 }
 // Other guests may save while this phone stays open. Never refresh an editor.
 async function refreshList(){
@@ -241,7 +254,14 @@ async function refreshList(){
   finally{refreshInFlight=false}
 }
 setInterval(refreshList,10000);
-document.addEventListener('visibilitychange',refreshList);
+function restoreConnection(){
+  if(!inPhase('game')||document.hidden)return;
+  if(page==='directory-error')directory();
+  else if(page==='list')refreshList();
+  else if(page==='gallery'&&!presets&&!loadingPresets)gallery();
+}
+document.addEventListener('visibilitychange',restoreConnection);
+window.addEventListener('online',restoreConnection);
 function namePage(data){
   draft=data;
   frame('name-entry',me?'编辑名片  '+me.id:'新建联系人',me?'取消':'返回',
@@ -266,6 +286,23 @@ function chooseAvatar(value){
 }
 function gallery(){
   frame('gallery','选择头像','返回',()=>namePage(draft),'预览',()=>preview(draft,false));
+  const uploaded=draft.avatar.startsWith('rgb:');
+  if(uploaded)uploadBtn.replaceChildren(avatarOf(draft.avatar),'重选');
+  else uploadBtn.replaceChildren('上传照片');
+  if(!presets){
+    const waiting=element('button','retry-photos','正在读取头像…');
+    waiting.disabled=true;
+    display.append(waiting);
+    action.disabled=!uploaded;
+    loadPictures().then(()=>{
+      if(waiting.isConnected && page==='gallery' && !busy)gallery();
+    }).catch(()=>{
+      waiting.disabled=false;
+      waiting.textContent='头像未加载，点此重试';
+      waiting.onclick=gallery;
+    });
+    return;
+  }
   for(let i=1;i<=8;i++){
     const btn=element('button','photo');
     btn.dataset.avatar='p'+i;
@@ -274,9 +311,6 @@ function gallery(){
     btn.onclick=()=>chooseAvatar(btn.dataset.avatar);
     display.append(btn);
   }
-  uploadBtn.replaceChildren();
-  if(draft.avatar.startsWith('rgb:'))uploadBtn.append(avatarOf(draft.avatar),'重选');
-  else uploadBtn.textContent='上传照片';
   chooseAvatar(draft.avatar);
 }
 uploadBtn.onclick=()=>upload.click();
@@ -324,7 +358,7 @@ function keypress(key){
   if(key==='up'||key==='down'){
     const step=key==='up'?-1:1;
     if(page==='list')focusRow(selected+step);
-    else if(page==='gallery'){
+    else if(page==='gallery'&&presets){
       const pos=Number(draft.avatar[1])||0;
       chooseAvatar('p'+(pos?((pos-1+step+8)%8)+1:step===1?1:8));
     }else $('.card-name')?.scrollBy(0,step*32);
@@ -332,7 +366,7 @@ function keypress(key){
     const field=$('#nickname');
     field.setRangeText(key,field.selectionStart,field.selectionEnd,'end');
     field.dispatchEvent(new Event('input'));field.focus();
-  }else if(page==='gallery'&&/^[1-8]$/.test(key))chooseAvatar('p'+key);
+  }else if(page==='gallery'&&presets&&/^[1-8]$/.test(key))chooseAvatar('p'+key);
   else if(page==='list')$(key==='0'?'.row.add':'[data-id="0'+key+'"]')?.click();
   room.beep(660);
 }

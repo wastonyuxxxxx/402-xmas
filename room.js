@@ -10,92 +10,47 @@ const room = (() => {
   const inRoom = () => ['intro', 'talk'].includes(scene.dataset.phase);
   let shot = 0, action, zoomTimer;
 
-  // Coordinates in the original 720px square. The centres follow the red hat
-  // and black boots sampled every fourth frame of the final 30 fps loops.
+  // Anchor each arrow to the shot. The larger mouse hit box includes
+  // both ends of the dance. Only the CSS arrow bobs, never the button.
   const cameras = [
-    {
-      phone: {x:487, y:364, w:106, h:90, tilt:-52},
-      mouse: {y:390, w:156, h:150, frames:202, x:[
-        248,246,233,219,196,201,222,243,257,244,223,194,208,236,254,241,213,
-        195,214,239,258,248,227,206,193,215,229,244,246,233,227,232,242,252,
-        258,273,294,298,304,295,297,302,297,291,271,256,250,239,230,228,235
-      ]}
-    },
-    {
-      phone: {x:466, y:384, w:118, h:98, tilt:-55},
-      mouse: {y:385, w:150, h:174, frames:210, x:[
-        305,277,263,244,273,302,322,323,297,260,266,300,315,332,330,322,339,
-        336,328,322,324,317,310,326,332,332,337,333,325,328,319,312,319,324,
-        324,330,334,335,326,338,335,314,287,260,274,309,327,324,291,265,252,
-        271,279
-      ]}
-    },
-    {
-      phone: {x:322, y:319, w:92, h:74, tilt:-55},
-      mouse: {y:410, w:130, h:122, frames:332, x:[
-        411,412,406,408,412,414,435,439,432,427,424,412,394,392,390,387,386,
-        386,383,382,377,370,371,376,390,397,398,386,378,370,382,397,414,416,
-        406,393,395,419,437,446,433,421,422,427,443,441,425,401,390,404,413,
-        418,402,388,372,376,384,396,397,393,377,371,370,375,381,382,386,386,
-        386,390,393,392,408,423,427,430,438,439,417,413,409,406,411
-      ]}
-    }
+    {phone:{x:487,y:364,w:106,h:90,tilt:-52},mouse:{x:244,y:390,w:236,h:150}},
+    {phone:{x:466,y:384,w:118,h:98,tilt:-55},mouse:{x:300,y:385,w:200,h:174}},
+    {phone:{x:322,y:319,w:92,h:74,tilt:-55},mouse:{x:405,y:410,w:172,h:122}}
   ];
 
   // Use the transformed video bounds so portrait cropping and widescreen
   // letterboxing have exactly the same geometry as the rendered film.
-  let scale, originX, tracking;
-  function followMouse(time) {
-    const {frames, x} = cameras[shot].mouse;
-    // The source dance holds each pose for two frames. Quantize the marker
-    // to that same cadence rather than sliding between still poses.
-    const frame = Math.floor(time * 15) * 2 % frames;
-    const i = Math.floor(frame / 4);
-    const t = (frame - 4 * i) / Math.min(4, frames - 4 * i);
-    const centre = x[i] + (x[(i + 1) % x.length] - x[i]) * t;
-    target.style.left = Math.round(originX + centre * scale) + 'px';
-  }
-  function stopTracking() {
-    if (tracking != null) cancelAnimationFrame(tracking);
-    tracking = null;
-  }
-  function track() {
-    followMouse(videos[shot].currentTime);
-    tracking = requestAnimationFrame(track);
-  }
   function placeTarget() {
-    stopTracking();
     if (scene.dataset.phase !== 'intro' || !action) return;
     const video = videos[shot];
     const {width, height} = video.getBoundingClientRect();
     const isContained = getComputedStyle(video).objectFit === 'contain';
-    scale = (isContained ? Math.min(width, height) : Math.max(width, height)) / 720;
-    originX = scene.clientWidth / 2 - 360 * scale;
+    const scale = (isContained ? Math.min(width, height) : Math.max(width, height)) / 720;
+    const originX = scene.clientWidth / 2 - 360 * scale;
     const object = cameras[shot][target.dataset.target];
     target.style.width = object.w * scale + 'px';
     target.style.height = object.h * scale + 'px';
     target.style.top = scene.clientHeight / 2 + (object.y - 360) * scale + 'px';
-    if (target.dataset.target === 'mouse') track();
-    else target.style.left = originX + object.x * scale + 'px';
+    target.style.left = originX + object.x * scale + 'px';
   }
   new ResizeObserver(placeTarget).observe(scene);
 
-  // Do not seek the soundtrack when switching views. Unlock sound only after
-  // a gesture and never override a deliberate mute, even when back in the room.
-  let enabled = true, unlocked = false, audio, output;
+  // Request playback on entry. If autoplay is denied, retry on a real
+  // gesture without overriding the user's mute or seeking the soundtrack.
+  let enabled = true, audio, output;
   function syncAudio() {
     ring.muted = !enabled;
-    ring.volume = scene.dataset.phase === 'talk' ? .14 : .46;
+    ring.volume = .46;
     if (output) output.gain.value = enabled ? 1 : 0;
     soundButton.setAttribute('aria-pressed', String(enabled));
     soundButton.title = enabled ? '关闭声音' : '开启声音';
     soundButton.setAttribute('aria-label', soundButton.title);
-    if (!inRoom()) ring.pause();
-    else if (unlocked && enabled && ring.paused) ring.play().catch(() => {});
+    if (scene.dataset.phase !== 'intro' || document.hidden || !enabled) ring.pause();
+    else if (ring.paused) ring.play().catch(() => {});
   }
   function unlock() {
     if (!enabled) return;
-    unlocked = true;
+    if (ring.paused && inRoom()) syncAudio();
     const Context = window.AudioContext || window.webkitAudioContext;
     if (Context && !audio) {
       audio = new Context();
@@ -103,7 +58,6 @@ const room = (() => {
       output.connect(audio.destination);
     }
     if (audio?.state === 'suspended') audio.resume().catch(() => {});
-    if (ring.paused && inRoom()) syncAudio();
   }
   function toggleSound() {
     enabled = !enabled;
@@ -123,6 +77,13 @@ const room = (() => {
     osc.stop(at + length);
   }
   soundButton.addEventListener('click', toggleSound);
+  document.addEventListener('WeixinJSBridgeReady', syncAudio);
+  window.addEventListener('pageshow', syncAudio);
+  for (const gesture of ['pointerdown','touchend']){
+    scene.addEventListener(gesture, e=>{
+      if (enabled && !soundButton.contains(e.target) && inRoom() && ring.paused) syncAudio();
+    }, {passive:true, capture:true});
+  }
   scene.addEventListener('click', event => {
     if (inRoom() && videos[shot].paused) videos[shot].play().catch(() => {});
     if (!soundButton.contains(event.target)) unlock();
@@ -192,7 +153,7 @@ const room = (() => {
     playView();
   });
   target.addEventListener('pointerdown', event => {
-    // The dancer can move out from under the user's finger before pointerup.
+    // Keep the tap when a finger moves slightly on release.
     if (event.isTrusted && target.hasPointerCapture && !target.hasPointerCapture(event.pointerId))
       target.setPointerCapture(event.pointerId);
   });
@@ -215,14 +176,12 @@ const room = (() => {
     syncAudio();
   }
   function talk() {
-    stopTracking();
     scene.dataset.phase = 'talk';
     target.hidden = true;
     syncAudio();
   }
   function pickup(onReady) {
     if (scene.dataset.phase !== 'intro' || target.dataset.target !== 'phone') return;
-    stopTracking();
     videos[shot].pause();
     const phone = target.getBoundingClientRect(), rect = handset.getBoundingClientRect();
     const x = phone.x + phone.width/2, y = phone.y + phone.height/2;
@@ -248,7 +207,6 @@ const room = (() => {
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      stopTracking();
       videos[shot].pause();
       ring.pause();
       stopFire();

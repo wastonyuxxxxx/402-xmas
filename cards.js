@@ -1,7 +1,7 @@
 // The offline demo and the shared invitation never fall back to each other's data.
 const cards = (() => {
   const shared = location.protocol !== 'file:' && document.querySelector('meta[name="shared"]');
-  if(shared) shared.content=location.hash.slice(1);
+  if(shared)shared.content=location.hash.slice(1).split(/[?&#]/,1)[0].trim();
   const directoryKey = '402.demo.v1.cards';
   const lastKey = shared ? '402.shared.v1.last' : '402.demo.v1.last';
   let session = null, pendingCreate = null, inFlight = null, generation = 0;
@@ -56,24 +56,53 @@ const cards = (() => {
     };
     return navigator.locks ? navigator.locks.request(directoryKey, save) : save();
   }
-  async function request(body, key, path='/api/cards') {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
-    const headers = {'X-Room-Key':shared.content};
-    if (key) headers.Authorization = 'Bearer ' + key;
-    if (body) headers['Content-Type'] = 'application/json';
-    try {
-      const response = await fetch(shared.dataset.api + path, {
-        method:body ? 'POST' : 'GET', headers, cache:'no-store',
-        body:body ? JSON.stringify(body) : undefined, signal:controller.signal
-      });
-      const result = await response.json();
-      if (!response.ok) throw failure(result.code || 'SERVER', result.message || '通讯录暂时不可用，请重试。');
-      return result;
-    } catch (error) {
-      if (typeof error.code === 'string') throw error;
-      throw failure('NETWORK', '网络连接中断，请检查网络后重试。');
-    } finally { clearTimeout(timeout); }
+  // Never change clients, claim tokens or edit revisions on a network retry.
+  // A response may be lost after the server has already committed the write.
+  let preferredRoute=0;
+  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function request(body,key,path='/api/cards'){
+    const room=shared.content;
+    if(!room)throw failure('ROOM','邀请链接不完整，请打开群里的原链接。');
+    const pictures=path==='/api/portraits';
+    const headers={'X-Room-Key':room};
+    if(key)headers.Authorization='Bearer '+key;
+    if(body)headers['Content-Type']='application/json';
+    const routes=[{url:shared.dataset.api+path,method:body?'POST':'GET',
+      headers,body:body?JSON.stringify(body):undefined}];
+    const backup=shared.dataset.backup;
+    if(backup && shared.dataset.api)routes.push({url:backup,method:'POST',
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({room,token:key,body,pictures})});
+    const first=preferredRoute;
+    let timedOut=false;
+    for(let attempt=0;attempt<2;attempt++){
+      const slot=(first+attempt)%routes.length;
+      const {url,...options}=routes[slot];
+      const ctl=new AbortController();
+      const deadline=pictures?(attempt?29000:10000):(attempt?11500:4500);
+      const timeout=setTimeout(()=>ctl.abort(),deadline);
+      try{
+        const response=await fetch(url,{...options,cache:'no-store',credentials:'omit',
+          redirect:'error',signal:ctl.signal});
+        const result=await response.json();
+        if(response.ok){
+          preferredRoute=slot;
+          return result;
+        }
+        // A structured refusal (full room, bad invite or invalid input)
+        // must be shown as-is. Only retry transient/transport failures.
+        if(response.status<500 && result.message && result.code!=='RELAY'){
+          throw failure(result.code||'SERVER',result.message);
+        }
+      }catch(error){
+        if(typeof error.code==='string')throw error;
+        timedOut ||= ctl.signal.aborted;
+      }finally{clearTimeout(timeout)}
+      if(!attempt && routes.length===1)await pause(350);
+    }
+    if(!navigator.onLine)throw failure('OFFLINE','手机已离线，请联网后重试。');
+    throw failure('NETWORK',pictures?'头像暂时读不到，请重试。':
+      body?'还没收到保存结果，请重试。':timedOut?'读取通讯录超时，点重试。':'暂时连不上通讯录，请重试。');
   }
   async function list() {
     return shared ? request() : demoList();
