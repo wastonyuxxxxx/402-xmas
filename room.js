@@ -148,15 +148,17 @@ const room = (() => {
     osc.stop(at + length);
   }
   soundButton.addEventListener('click', toggleSound);
-  document.addEventListener('WeixinJSBridgeReady', syncAudio);
-  window.addEventListener('pageshow', syncAudio);
+  for(const [host,event] of [[document,'WeixinJSBridgeReady'],[window,'pageshow']]){
+    host.addEventListener(event,()=>{resumeVideo();syncAudio()});
+  }
   for (const gesture of ['pointerdown','touchend']){
     scene.addEventListener(gesture, e=>{
+      resumeVideo();
       if (enabled && !soundButton.contains(e.target) && inRoom() && ring.paused) syncAudio();
     }, {passive:true, capture:true});
   }
   scene.addEventListener('click', event => {
-    if (inRoom() && videos[shot].paused) videos[shot].play().catch(() => {});
+    resumeVideo();
     if (!soundButton.contains(event.target)) unlock();
   }, true);
   document.addEventListener('keydown', event => {
@@ -197,10 +199,58 @@ const room = (() => {
     byId('embers').append(mote);
   }
 
+  // Certain in-app browsers pause even a silent inline movie when the
+  // separate soundtrack starts. Show frames from the same shot until
+  // the video clock actually moves, even if play() never settles.
+  const dance=byId('dance'), ink=dance.getContext('2d',{alpha:false});
+  const sheets=new Map();
+  let watched, lastTime, movedAt=0;
+  function sheetFor(video){
+    let sheet=sheets.get(video);
+    if(!sheet){
+      sheet=new Image();
+      sheets.set(video,sheet);
+      sheet.onerror=()=>setTimeout(()=>sheets.delete(video),4000);
+      sheet.src=video.dataset.sheet;
+    }
+    return sheet;
+  }
+  function resumeVideo(){
+    if(!inRoom()||document.hidden)return;
+    const video=videos[shot];
+    video.defaultMuted=video.muted=video.playsInline=true;
+    if(video.paused)video.play()?.catch(()=>{
+      if(inRoom()&&video===videos[shot])sheetFor(video);
+    });
+  }
+  setInterval(()=>{
+    if(document.hidden||!inRoom())return;
+    const video=videos[shot],now=performance.now();
+    if(video.readyState>=2 && !video.paused && video.currentTime!==lastTime){
+      lastTime=video.currentTime;
+      movedAt=now;
+      dance.hidden=true;
+      return;
+    }
+    if(!video.paused && now-movedAt<750)return;
+    const sheet=sheetFor(video);
+    if(!sheet.complete||!sheet.naturalWidth)return;
+    const elapsed=lastTime*1000+(now-movedAt);
+    const frame=Math.floor(elapsed/125)%Number(video.dataset.frames);
+    ink.drawImage(sheet,(frame%9)*240,Math.floor(frame/9)*240,240,240,0,0,240,240);
+    dance.hidden=false;
+  },125);
   function playView() {
     const video = videos[shot];
+    if(watched!==video){
+      watched=video;
+      dance.hidden=true;
+      lastTime=video.currentTime;
+      movedAt=performance.now();
+      if(/MicroMessenger/i.test(navigator.userAgent))sheetFor(video);
+    }
     video.hidden = false;
-    if (video.paused) video.play().catch(() => {});
+    resumeVideo();
     placeTarget();
   }
 
@@ -218,6 +268,7 @@ const room = (() => {
   }, true);
   background.addEventListener('click', () => {
     if (!inRoom()) return;
+    videos[shot].autoplay=false;
     videos[shot].pause();
     videos[shot].hidden = true;
     shot = (shot + 1) % videos.length;

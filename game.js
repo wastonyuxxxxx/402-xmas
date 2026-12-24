@@ -423,7 +423,7 @@ function preview(item,claim){
   const local=localPhotos.get(item);
   const open=()=>{
     const image=sourceOf(item.avatar,local);
-    if(image)lcd.show(image,item.id?'No. '+item.id:'');
+    if(image)lcd.show(image);
   };
   display.append(lcd.photoButton(open,avatarOf(item.avatar,true,local)),lcd.notes(item.name,open));
 }
@@ -506,6 +506,8 @@ function keyboardOffset(){
   }
 }
 window.visualViewport?.addEventListener('resize',keyboardOffset);
+window.visualViewport?.addEventListener('scroll',keyboardOffset);
+document.addEventListener('focusin',e=>{if(e.target.id==='nickname')keyboardOffset()});
 document.addEventListener('focusout',()=>requestAnimationFrame(keyboardOffset));
 window.addEventListener('hashchange',()=>location.reload());
 const notice=createNoticeReader({

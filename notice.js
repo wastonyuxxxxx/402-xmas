@@ -58,9 +58,10 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   // budget. Restore the same text anchor when fonts or orientation change.
   function paginate() {
     if(!active)return;
-    const probe=body('');
+    // Use the handset's own five rendered line boxes, including font rounding.
+    const probe=body('来\n信\n来\n信\n来');
     display.replaceChildren(probe);
-    const height=display.clientHeight;
+    const height=Math.min(display.clientHeight,probe.offsetHeight);
     if(!height)return;
     const fits=text=>{
       probe.textContent=text;

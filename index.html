@@ -2,20 +2,27 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
+  <script>
+    // The standalone edition includes all eight pictures for local file use.
+    if(location.protocol==='file:' && location.pathname.endsWith('/src/index.html'))
+      location.replace('../deliverables/402-christmas-letter.html');
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#180e0b">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <title>402 · 平安夜来信</title>
-  <link rel="stylesheet" href="style.css?v=520a8c3ee8">
+  <title>402-xmas</title>
+  <meta property="og:title" content="402-xmas">
+  <link rel="stylesheet" href="style.css?v=f528e285b8">
 <meta name="shared" content="" data-api="https://room402-christmas-7fx2.cuppedgiraffe2.chatgpt.site" data-backup="https://lbzuahqvdzwwxqxbbohd.supabase.co/functions/v1/room402-directory"></head>
 <body>
 <main id="scene" data-phase="intro">
   <div class="room"><canvas id="hearth" width="720" height="720"></canvas></div>
   <div class="movie" aria-hidden="true">
-    <video loop muted preload="auto" playsinline webkit-playsinline poster="assets/side.jpg" src="assets/side.mp4"></video>
-    <video loop muted preload="none" playsinline webkit-playsinline poster="assets/front.jpg" src="assets/front.mp4" hidden></video>
-    <video loop muted preload="none" playsinline webkit-playsinline poster="assets/high.jpg" src="assets/high.mp4" hidden></video>
+    <video autoplay loop muted preload="auto" playsinline webkit-playsinline x5-playsinline poster="assets/side.jpg" src="assets/side.mp4" data-sheet="assets/side.webp" data-frames="54"></video>
+    <video loop muted preload="none" playsinline webkit-playsinline x5-playsinline poster="assets/front.jpg" src="assets/front.mp4" data-sheet="assets/front.webp" data-frames="56" hidden></video>
+    <video loop muted preload="none" playsinline webkit-playsinline x5-playsinline poster="assets/high.jpg" src="assets/high.mp4" data-sheet="assets/high.webp" data-frames="89" hidden></video>
+    <canvas id="dance" width="240" height="240" hidden></canvas>
   </div>
   <audio id="ring" autoplay loop preload="auto" src="assets/ring.m4a"></audio>
   <div class="shade"></div>
@@ -85,18 +92,17 @@
     <form method="dialog"><button id="dismiss" aria-label="收起照片">×</button></form>
     <figure>
       <img id="original" alt="彩色照片">
-      <figcaption><span>402　✦　平安夜</span><span id="number"></span></figcaption>
     </figure>
   </dialog>
 </main>
 <script src="story.js?v=37904eec1c"></script>
 <script src="portrait.js?v=4c5a6dbb46"></script>
-<script src="room.js?v=c9fefc0b42"></script>
+<script src="room.js?v=6d4667357a"></script>
 <script src="cards.js?v=83e4878adb"></script>
-<script src="lcd.js?v=12edc0e98e"></script>
-<script src="notice.js?v=b678a3a92c"></script>
+<script src="lcd.js?v=08bfd36c6b"></script>
+<script src="notice.js?v=834229a362"></script>
 <script src="topics.js?v=2be81d0ac0"></script>
 <script src="poll.js?v=759ea0cf00"></script>
-<script src="game.js?v=a7b4fa7857"></script>
+<script src="game.js?v=8bac62e3b5"></script>
 </body>
 </html>

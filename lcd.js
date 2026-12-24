@@ -76,7 +76,8 @@ const lcd=(()=>{
     const sampled=image instanceof HTMLCanvasElement;
     photo.src=sampled?image.toDataURL():image.src;
     photo.classList.toggle('pixel',sampled);
-    document.querySelector('#number').textContent=number;
+    const caption=view.querySelector('#number');
+    if(caption)caption.textContent=number;
     view.showModal();
   }
   view.onclick=e=>{if(e.target===view||e.target===photo)view.close()};
