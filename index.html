@@ -264,12 +264,13 @@ figure:before{content:'';position:absolute;top:-4%;left:30%;width:40%;height:9%;
 #display.ballot{overflow:hidden}
 .heart{flex:none;height:11.7cqw;padding:0 1.1cqw;display:flex;align-items:center;line-break:strict;font-size:3.82cqw;line-height:1.25;border-bottom:.3cqw dotted}
 .heart span{text-wrap:balance}
-.ballot-options{flex:1;min-height:0;overflow:hidden}
-.ballot-options .row{height:50%;gap:1.6cqw;padding:0 1.35cqw}
+/* Only visible choices share the space. The last page can have one or two. */
+.ballot-options{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}
+.ballot-options .row{height:100%;gap:1.6cqw;padding:0 1.35cqw}
 .ballot-options .nickname{font-size:4.15cqw}
 .ballot-options .row:not(.abstain)::after{content:'';width:1.5cqw;height:2.5cqw;background:currentColor;clip-path:polygon(0 0,50% 0,50% 30%,100% 30%,100% 70%,50% 70%,50% 100%,0 100%);visibility:hidden}
 .ballot-options .row.selected::after{visibility:visible}
-.ballot-options .abstain{height:100%;padding:0 3cqw;gap:2.4cqw}
+.ballot-options .abstain{padding:0 3cqw;gap:2.4cqw}
 .pass-icon{min-width:5.6cqw;text-align:center;border:.33cqw solid;line-height:1;height:5.4cqw}
 .pass-copy{font-size:4.15cqw;line-height:1.25;text-wrap:balance}
 #list-pages:not([hidden]){display:flex;align-items:center;gap:1.35cqw;font-size:3.65cqw;white-space:nowrap}
