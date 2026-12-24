@@ -10,6 +10,12 @@ function createPoll(){
     }
     // Refresh only the changed rows. Never move the cursor or turn a page.
     if(page!=='ballot'||!fresh.cards)return;
+    if(display.querySelectorAll('.row[data-id]').length!==fresh.cards.length&&fresh.next===state.next){
+      const current=rows()[selected]?.dataset.id;
+      render(fresh.cards);
+      focusRow(current?fresh.cards.findIndex(c=>c.id===current):fresh.cards.length);
+      return;
+    }
     for(const card of fresh.cards){
       const row=display.querySelector('[data-id="'+card.id+'"]');
       if(!row)continue;
@@ -191,7 +197,7 @@ function createPoll(){
       if(version!==sequence)return;
       if(fresh.next!==state.next)return tell(fresh);
       state=fresh;
-      if(list.length!==8)throw Error('名片没有读全。');
+      if(!list.some(card=>card.id===me.id))throw Error('名片没有读全。');
       render(list);
     }catch(e){
       if(version!==sequence)return;
