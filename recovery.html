@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>402 · 找回通讯录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#242320;color:#24321d;font:16px/1.6 system-ui,sans-serif}
+main{margin:6vh auto;padding:24px;width:min(92%,470px);background:#c3d48e;border:5px solid #8d9e64;box-shadow:0 4px #121412}
+strong{letter-spacing:2px;font:700 14px monospace}h1{margin:8px 0 16px;padding-bottom:12px;border-bottom:2px solid;font-size:23px}
+ul{margin:0;padding:0}li{display:flex;align-items:center;gap:12px;border-top:1px dotted;padding:6px 0;font-weight:600;overflow-wrap:anywhere}
+button,a{display:block;width:100%;background:#24321d;color:#ebf5cc;font:inherit;font-weight:600;text-align:center;text-decoration:none;border:0;margin:8px 0;padding:10px}
+small{display:block;opacity:.85}textarea{width:100%;font-size:16px}canvas{width:40px;height:40px;image-rendering:pixelated}[hidden]{display:none}
+</style>
+<main>
+  <strong>402-XMAS &nbsp; / &nbsp; 通讯录</strong>
+  <h1 id="status">正在检查本机名单…</h1>
+  <p id="info"></p>
+  <ul id="list"></ul>
+  <div id="actions" hidden>
+    <button id="copy">复制名片数据</button>
+    <a id="save" download="402-contacts.json">保存名片文件</a>
+    <textarea id="fallback" rows="5" readonly hidden aria-label="长按全选复制"></textarea>
+    <p id="result" role="status"></p>
+  </div>
+  <small>只读取这台设备上留存的 402 名片。不会修改缓存或上传任何内容。请勿把名单发到群里。</small>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function check(){
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem('402.book.20261224.v1'))}
+  catch{el('status').textContent='无法读取本机缓存';el('info').textContent='请在打开过邀请的原浏览器中查看。';return}
+  const rows=saved?.rows;
+  if(!Array.isArray(rows)||rows.length<1||rows.length>8){
+    el('status').textContent='这边没有留存名单';
+    el('info').textContent='可以换到用过邀请链接的微信或其他浏览器，再打开这个检查页。';return;
+  }
+  const cards=[];
+  for(const c of rows){
+    if(!/^0[1-8]$/.test(c?.id)||typeof c.name!=='string'||!c.name.trim()||c.name.length>160||
+      typeof c.avatar!=='string'||!/^(p[1-8]|rgb:[A-Za-z0-9+/]{9216})$/.test(c.avatar))continue;
+    cards.push({id:c.id,name:c.name,avatar:c.avatar});
+  }
+  if(!cards.length){el('status').textContent='没找到完整名片';return}
+  el('status').textContent='找到 '+cards.length+' 张名片';
+  el('info').textContent='本机记录时间 '+new Date(saved.at).toLocaleString('zh-CN',{hour12:false});
+  let tiles;
+  try{tiles=JSON.parse(localStorage.getItem('402.lcd.20261224.v1'))?.tiles}catch{}
+  for(const {id,name,avatar} of cards){
+    const row=document.createElement('li');
+    const preset=avatar.startsWith('p');
+    row.textContent=id+'　'+name+'　'+(preset?'头像 '+avatar.slice(1):'自选照片');
+    if(!preset||/^[A-Za-z0-9+/]{3840}$/.test(tiles?.[avatar])){
+      const image=document.createElement('canvas');
+      image.width=image.height=48;
+      const ctx=image.getContext('2d'),pixels=ctx.createImageData(48,48),data=atob(preset?tiles[avatar]:avatar.slice(4));
+      if(preset){
+        for(let i=0;i<48*48;i++)pixels.data.set([24,37,14,85*((data.charCodeAt(i>>2)>>((i%4)*2))&3)],4*i);
+      }else for(let p=0,i=0;i<data.length;){for(let k=0;k<3;k++)pixels.data[p++]=data.charCodeAt(i++);pixels.data[p++]=255}
+      ctx.putImageData(pixels,0,0);row.prepend(image);
+    }
+    el('list').append(row);
+  }
+  const text=JSON.stringify({at:saved.at,cards});
+  el('save').href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  el('actions').hidden=false;
+  el('copy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(text);el('result').textContent='已复制，请回到原对话粘贴。'}
+    catch{const t=el('fallback');t.value=text;t.hidden=false;t.focus();t.select();el('result').textContent='请长按文字，全选并复制。'}
+  };
+}
+check();
+</script>
+</html>
