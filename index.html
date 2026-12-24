@@ -1735,7 +1735,7 @@ function createPoll(){
       }
     }
   }
-  const inStory=()=>['voting','ending','finished'].includes(chapter);
+  const inStory=()=>['voting','waiting','ending','finished'].includes(chapter);
   const title=()=> '心里话  '+(state.completed+1)+'/'+state.total;
 
   function tell(progress,{recognized=false,tail=[],opening=true}={}){
@@ -1749,6 +1749,8 @@ function createPoll(){
     if(question){
       const lead=opening ? (state.completed?topics.resume:topics.opening) : [];
       startChapter('voting',recognized,[...tail,...lead,...question.dialog]);
+    }else if(state.phase==='open'&&state.total<Object.keys(topics.questions).length){
+      startChapter('waiting',recognized,[...tail,[0,state.total?'这一轮都记好了，等下一轮吧。':'暂时没有开放的奖项，等会儿再来吧。']]);
     }else{
       const end=state.completed===state.total?topics.closing:topics.early;
       startChapter('ending',recognized,[...tail,...end]);
@@ -1786,6 +1788,10 @@ function createPoll(){
     }finally{setBusy(false)}
   }
   function afterTalk(){
+    if(chapter==='waiting'){
+      startChapter('waiting',false,[script[script.length-1]]);
+      return waitMouse();
+    }
     if(chapter==='finished'){
       const end=state.completed===state.total?topics.closing:topics.early;
       startChapter('ending',false,end);
@@ -1817,7 +1823,7 @@ function createPoll(){
     // A tap immediately after opening must wait for the actual room phase.
     const guest=me;
     if(!guest&&chapter==='intro')await Promise.race([dialogueReady,new Promise(done=>setTimeout(done,400))]);
-    if(state?.phase==='ready'&&guest)await sync();
+    if(guest&&state?.phase!=='closed')await sync();
     if(guest===me&&task==='mouse'&&inPhase('intro'))playLine();
   }
   async function refresh(){
@@ -1827,7 +1833,15 @@ function createPoll(){
       if(version!==sequence||!canSync())return;
       syncProfile(fresh);
       if(pending && fresh.accepted)return acknowledge(fresh);
-      if(fresh.phase===state.phase&&fresh.completed===state.completed)return;
+      if(fresh.phase===state.phase&&fresh.completed===state.completed&&fresh.next===state.next&&fresh.total===state.total)return;
+      if(fresh.phase==='open'&&fresh.next&&fresh.next===state.next){
+        state=fresh;
+        if(page==='ballot'&&display.dataset.topic===state.next){
+          const caption=document.querySelector('#caption');
+          if(caption.lastChild?.nodeType===3)caption.lastChild.data=title();
+        }
+        return;
+      }
       if(fresh.phase==='closed'&&['ending','finished'].includes(chapter)&&fresh.completed===state.completed){
         state=fresh;
         if(chapter==='finished'){
@@ -1891,6 +1905,7 @@ function createPoll(){
       const [fresh,list]=await Promise.all([cards.progress(),cards.list()]);
       if(version!==sequence)return;
       if(fresh.next!==state.next)return tell(fresh);
+      state=fresh;
       if(list.length!==8)throw Error('名片没有读全。');
       render(list);
     }catch(e){
