@@ -203,6 +203,8 @@ const room = (() => {
   // separate soundtrack starts. Show frames from the same shot until
   // the video clock actually moves, even if play() never settles.
   const dance=byId('dance'), ink=dance.getContext('2d',{alpha:false});
+  const preview=new Image();
+  if(videos[0].dataset.preview)preview.src=videos[0].dataset.preview;
   const sheets=new Map();
   let watched, lastTime, movedAt=0;
   function sheetFor(video){
@@ -232,12 +234,16 @@ const room = (() => {
       dance.hidden=true;
       return;
     }
-    if(!video.paused && now-movedAt<750)return;
-    const sheet=sheetFor(video);
-    if(!sheet.complete||!sheet.naturalWidth)return;
+    if(!video.paused && lastTime>0 && now-movedAt<750)return;
+    const sheet=now-movedAt>=900||video.paused?sheetFor(video):sheets.get(video);
     const elapsed=lastTime*1000+(now-movedAt);
     const frame=Math.floor(elapsed/125)%Number(video.dataset.frames);
-    ink.drawImage(sheet,(frame%9)*240,Math.floor(frame/9)*240,240,240,0,0,240,240);
+    if(sheet?.complete&&sheet.naturalWidth){
+      ink.drawImage(sheet,(frame%9)*240,Math.floor(frame/9)*240,240,240,0,0,240,240);
+    }else if(!shot&&preview.complete&&preview.naturalWidth){
+      ink.drawImage(preview,0,0,240,240,0,0,240,240);
+      ink.drawImage(preview,(frame%3)*80,240+Math.floor(frame/3)*64,80,64,44,100,80,64);
+    }else return;
     dance.hidden=false;
   },125);
   function playView() {
@@ -247,7 +253,8 @@ const room = (() => {
       dance.hidden=true;
       lastTime=video.currentTime;
       movedAt=performance.now();
-      if(/MicroMessenger/i.test(navigator.userAgent))sheetFor(video);
+      if(video.dataset.poster&&!video.poster)video.poster=video.dataset.poster;
+      if(shot && /MicroMessenger/i.test(navigator.userAgent))sheetFor(video);
     }
     video.hidden = false;
     resumeVideo();
