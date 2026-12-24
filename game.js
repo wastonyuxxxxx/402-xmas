@@ -98,14 +98,26 @@ let task='mouse';
 function waitMouse(){
   stopText();
   task='mouse';
-  room.wait('mouse',voting.listen);
+  room.wait('mouse',voting.listen,chapter==='again'?openLetter:null);
+}
+function openLetter(){
+  task='notice';
+  notice.open(me.name);
+  room.pickup(()=>{});
+}
+function finishLetter(){
+  notice.dismiss();
+  display.replaceChildren();
+  startChapter('again');
+  waitMouse();
+  voting.sync();
 }
 function waitPhone(next='directory'){
   stopText();
   if(next!=='resume')task=next;
   room.wait('phone',()=>{
     // Fetch while the phone travels up from the floor.
-    if(next==='notice')notice.open(me.name);
+    if(next==='notice')return openLetter();
     else if(next==='ballot')voting.open();
     else if(next==='directory'||page==='list'||page==='directory-error')directory();
     room.pickup(()=>{});
@@ -120,10 +132,6 @@ function finishTalk(){
     return;
   }
   if(voting.inStory())return voting.afterTalk();
-  if(chapter==='outro'){
-    startChapter('again');
-    return waitMouse();
-  }
   waitPhone(me?'notice':'directory');
 }
 dialog.onclick=()=>{
@@ -618,11 +626,7 @@ const notice=createNoticeReader({
     room.aside(true);
     playLine();
   },
-  putAway(){
-    startChapter('outro');
-    waitMouse();
-    voting.sync();
-  }
+  putAway:finishLetter
 });
 const voting=createPoll();
 const dialogueReady=dialogue.load(({first,second})=>{
