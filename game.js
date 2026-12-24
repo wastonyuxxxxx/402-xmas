@@ -147,6 +147,10 @@ let page='', refreshInFlight=false, draft=null, busy=false, selected=0, list=[],
 function pausePhone(){
   if(busy)return;
   document.activeElement?.blur();
+  if(page==='sms'){
+    notice.dismiss();
+    return waitPhone('notice');
+  }
   waitPhone('resume');
 }
 putDown.onclick=pausePhone;

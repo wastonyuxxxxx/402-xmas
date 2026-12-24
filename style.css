@@ -219,8 +219,6 @@ button:disabled{opacity:.52;cursor:default}
 /* The phone remains mounted and on the same page during a mouse aside. */
 #scene[data-reading] #caption{display:flex;align-items:center;gap:1.4cqw;white-space:nowrap}
 #scene[data-reading] #caption svg{width:4.9cqw;height:4.3cqw}
-#caption time{font-size:3cqw;letter-spacing:0;word-spacing:-.85cqw}
-#scene[data-reading] #caption:has(time){font-size:3.8cqw;letter-spacing:0;gap:.8cqw;white-space:nowrap}
 #display.sms{overflow:hidden;justify-content:center;padding:0 1.4cqw}
 .sms-copy{flex:none;white-space:pre-wrap;overflow-wrap:anywhere;line-break:strict;font-size:4.1cqw;line-height:1.31}
 #sms-pages{font-size:3.7cqw;letter-spacing:.35cqw}

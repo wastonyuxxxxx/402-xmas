@@ -234,8 +234,6 @@ button:disabled{opacity:.52;cursor:default}
 /* The phone remains mounted and on the same page during a mouse aside. */
 #scene[data-reading] #caption{display:flex;align-items:center;gap:1.4cqw;white-space:nowrap}
 #scene[data-reading] #caption svg{width:4.9cqw;height:4.3cqw}
-#caption time{font-size:3cqw;letter-spacing:0;word-spacing:-.85cqw}
-#scene[data-reading] #caption:has(time){font-size:3.8cqw;letter-spacing:0;gap:.8cqw;white-space:nowrap}
 #display.sms{overflow:hidden;justify-content:center;padding:0 1.4cqw}
 .sms-copy{flex:none;white-space:pre-wrap;overflow-wrap:anywhere;line-break:strict;font-size:4.1cqw;line-height:1.31}
 #sms-pages{font-size:3.7cqw;letter-spacing:.35cqw}
@@ -414,11 +412,11 @@ const story = {
   // These boundaries are the two mouse interruptions in one continuous letter.
   notice: [
     {id:'arrival',aside:'pantry',
-      text:"嗨，{{name}}，给你留了个位子。\n12 月 24 号晚上六点以后就可以来啦，还是 Room402。你要是来得早，正好陪我尝尝锅底。\n说到火锅，你想好买什么了吗？\n算了，先别告诉我。说好了从挑东西开始就保密，等进了 402 的门再揭晓。我再问你也别说。\n买完食材，记得把小票也留着。"},
+      text:"嗨，{{name}}，给你留了个位子。\n12 月 24 号晚上六点以后就可以来啦，还是 Room402。你要是来得早，正好陪我尝尝锅底。\n说到火锅，你想好买什么了吗？\n算了，先别告诉我。说好了从挑食材的时候就开始保密的。\n买完食材，记得把小票也留着。"},
     {id:'drink',aside:'parcel',
-      text:"酒的话，挑一两个你喜欢的配方，照着把基酒和要兑的饮料带来，咱们到时候慢慢调。\n还有，礼物记得包好再带来。说到这个，有句话我没好意思在群里说。\n其实我还挺想抽到你那份的。"},
+      text:"酒的话，挑一两个你喜欢的配方，照着把基酒和要兑的饮料带来，咱们到时候慢慢调。\n还有，礼物记得包好再带来，等咱们交换礼物的时候再揭晓。就算我一开门就问你买了什么，你也别说。\n不过，有句话我没好意思在群里说。其实我还挺想抽到你那份的。"},
     {id:'hat',
-      text:"等咱们八个到齐了，提醒我先拍张合照。要是说吃完再拍，我怕到最后手机里又只有一张锅的照片。\n要是手边刚好有顶圣诞帽什么的，也可以带来拍照玩。穿什么都行，别冻着就好。\n对了，平安夜见了面，记得再点开群里这条链接，先戳一下壁炉边那只小老鼠。我还留了点东西，想等大家到齐了再给你看。\n本来只想提醒你留小票的，怎么写了这么长。\n好啦，路上慢点。到了喊我一声，我来开门。"}
+      text:"等咱们八个到齐了，提醒我先拍张合照。要是说吃完再拍，我怕到最后手机里又只有一张锅的照片。\n要是手边刚好有顶圣诞帽什么的，也可以带来拍照玩。穿什么都行，别冻着就好。\n本来只想提醒你留小票的，怎么写了这么长。\n好啦，路上慢点。到了喊我一声，我来开门。"}
   ],
   sent:'2026.12.23'
 };
@@ -1308,7 +1306,7 @@ const lcd=(()=>{
   return {order,render,pack,unpack,expand,photoButton,show,arrows,view,notes,nameField,nameLimit,splitName};
 })();
 </script>
-<script>// Reading is local to a card. No nickname, portrait or invite token is stored here.
+<script>// Persist the mouse dialogue stage only. Page and aside state live for one reading.
 function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   const keys = document.querySelector('#sms-pages');
   const caption = document.querySelector('#caption');
@@ -1316,47 +1314,29 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   const cache = new Map();
   const topics = story.notice;
   let id, progress, person, pages=[], cursor=0, active=false;
-  function save() {
-    cache.set(id,progress);
-    try { localStorage.setItem(prefix+id,JSON.stringify(progress)); } catch {}
+  function saveStage(stage) {
+    cache.set(id,stage);
+    try { localStorage.setItem(prefix+id,JSON.stringify({stage})); } catch {}
   }
   function identify(number) {
     id=number;
     active=false;
-    progress=cache.get(id);
-    if(!progress){
-      try {progress=JSON.parse(localStorage.getItem(prefix+id))} catch {}
+    let stage=cache.get(id);
+    if(!stage){
+      try {stage=JSON.parse(localStorage.getItem(prefix+id))?.stage} catch {}
     }
-    if(progress?.stage==='closed')return 'outro';
-    if(progress?.stage==='read')return 'again';
-    // Old bookmarks used six separate screens. Return to the matching
-    // paragraph of the letter and retain the interjections already heard.
-    if(progress?.stage==='reading' && !progress.letter && Array.isArray(progress.heard)){
-      const anchor={pot:['arrival',2],gift:['drink',1],return:['hat',2]}[progress.topic];
-      progress.topic=anchor?.[0]||progress.topic;
-      progress.paragraph=anchor?.[1]||0;
-      progress.offset=0;
-      progress.letter=true;
-    }
-    if(progress?.stage==='reading' && topics.some(t=>t.id===progress.topic) &&
-      Number.isInteger(progress.offset) && progress.offset>=0 && Array.isArray(progress.heard))return 'resume';
-    progress=null;
+    if(stage==='closed')return 'outro';
+    if(stage==='read')return 'again';
+    if(stage==='reading')return 'resume';
     return 'after';
   }
   function finishOutro() {
-    progress={stage:'read'};
-    save();
+    saveStage('read');
   }
 
-  function heading() {
-    caption.innerHTML='<svg viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M0 1h16v12H0zm2 2v1h2v1h2v1h4V5h2V4h2V3zm0 3v5h12V6h-2v1h-2v1H6V7H4V6z"/></svg>';
-    caption.append('402 来信');
-    const date=document.createElement('time');
-    date.dateTime=story.sent.replaceAll('.','-');
-    const [year,month,day]=story.sent.split('.');
-    date.textContent='· '+year+' 年 '+month+' 月 '+day+' 日';
-    date.setAttribute('aria-label','原短信日期 '+story.sent);
-    caption.append(date);
+  function letterFrame(...controls) {
+    frame('sms','来信',...controls);
+    caption.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M0 1h16v12H0zm2 2v1h2v1h2v1h4V5h2V4h2V3zm0 3v5h12V6h-2v1h-2v1H6V7H4V6z"/></svg>');
   }
   function body(text) {
     const el=document.createElement('div');
@@ -1380,11 +1360,6 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     pages=[];
     for(const topic of topics){
       const text=topic.text.replaceAll('{{name}}',()=>person);
-      if(topic.id===progress.topic && progress.paragraph!=null){
-        const count=progress.paragraph;
-        progress.offset=count?Array.from(text.split('\n').slice(0,count).join('\n')).length+1:0;
-        delete progress.paragraph;
-      }
       const chars=Array.from(text);
       let start=0;
       while(start<chars.length){
@@ -1419,15 +1394,13 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   function show() {
     const {topic,start,copy,last}=pages[cursor];
     const final=cursor===pages.length-1;
-    frame('sms','402 来信',cursor?'上一页':'返回',previous,
+    letterFrame(cursor?'上一页':'返回',previous,
       final?'收好':last&&topic.aside?'继续':'下一页',next);
-    heading();
     display.dataset.topic=topic.id;
     keys.textContent=(cursor+1)+'/'+pages.length;
     display.append(body(copy));
     progress.topic=topic.id;
     progress.offset=start;
-    save();
   }
   function previous() {
     if(!cursor)return pause();
@@ -1438,14 +1411,12 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     const {topic,last}=pages[cursor];
     if(last && topic.aside && !progress.heard.includes(topic.aside)){
       progress.heard.push(topic.aside);
-      save();
       interrupt(topic.aside);
       return;
     }
     if(cursor===pages.length-1){
       active=false;
-      progress={stage:'closed'};
-      save();
+      saveStage('closed');
       putAway();
       return;
     }
@@ -1454,9 +1425,10 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   }
   function open(name) {
     person=name;
-    if(progress?.stage!=='reading')progress={stage:'reading',letter:true,topic:topics[0].id,offset:0,heard:[]};
+    progress={topic:topics[0].id,offset:0,heard:[]};
+    saveStage('reading');
     active=true;
-    frame('sms','402 来信','返回',pause,'下一页',next);
+    letterFrame('返回',pause,'下一页',next);
     paginate();
   }
   function dismiss(){
@@ -1470,6 +1442,9 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     paginate();
   }
   new ResizeObserver(()=>{if(active)paginate()}).observe(display);
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted&&active&&!inAside())open(person);
+  });
   document.fonts.ready.then(()=>{if(active)paginate()});
   return {identify,open,finishOutro,dismiss,rename};
 }
@@ -2032,6 +2007,10 @@ let page='', refreshInFlight=false, draft=null, busy=false, selected=0, list=[],
 function pausePhone(){
   if(busy)return;
   document.activeElement?.blur();
+  if(page==='sms'){
+    notice.dismiss();
+    return waitPhone('notice');
+  }
   waitPhone('resume');
 }
 putDown.onclick=pausePhone;

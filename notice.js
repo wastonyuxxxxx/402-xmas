@@ -1,4 +1,4 @@
-// Reading is local to a card. No nickname, portrait or invite token is stored here.
+// Persist the mouse dialogue stage only. Page and aside state live for one reading.
 function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   const keys = document.querySelector('#sms-pages');
   const caption = document.querySelector('#caption');
@@ -6,47 +6,29 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   const cache = new Map();
   const topics = story.notice;
   let id, progress, person, pages=[], cursor=0, active=false;
-  function save() {
-    cache.set(id,progress);
-    try { localStorage.setItem(prefix+id,JSON.stringify(progress)); } catch {}
+  function saveStage(stage) {
+    cache.set(id,stage);
+    try { localStorage.setItem(prefix+id,JSON.stringify({stage})); } catch {}
   }
   function identify(number) {
     id=number;
     active=false;
-    progress=cache.get(id);
-    if(!progress){
-      try {progress=JSON.parse(localStorage.getItem(prefix+id))} catch {}
+    let stage=cache.get(id);
+    if(!stage){
+      try {stage=JSON.parse(localStorage.getItem(prefix+id))?.stage} catch {}
     }
-    if(progress?.stage==='closed')return 'outro';
-    if(progress?.stage==='read')return 'again';
-    // Old bookmarks used six separate screens. Return to the matching
-    // paragraph of the letter and retain the interjections already heard.
-    if(progress?.stage==='reading' && !progress.letter && Array.isArray(progress.heard)){
-      const anchor={pot:['arrival',2],gift:['drink',1],return:['hat',2]}[progress.topic];
-      progress.topic=anchor?.[0]||progress.topic;
-      progress.paragraph=anchor?.[1]||0;
-      progress.offset=0;
-      progress.letter=true;
-    }
-    if(progress?.stage==='reading' && topics.some(t=>t.id===progress.topic) &&
-      Number.isInteger(progress.offset) && progress.offset>=0 && Array.isArray(progress.heard))return 'resume';
-    progress=null;
+    if(stage==='closed')return 'outro';
+    if(stage==='read')return 'again';
+    if(stage==='reading')return 'resume';
     return 'after';
   }
   function finishOutro() {
-    progress={stage:'read'};
-    save();
+    saveStage('read');
   }
 
-  function heading() {
-    caption.innerHTML='<svg viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M0 1h16v12H0zm2 2v1h2v1h2v1h4V5h2V4h2V3zm0 3v5h12V6h-2v1h-2v1H6V7H4V6z"/></svg>';
-    caption.append('402 来信');
-    const date=document.createElement('time');
-    date.dateTime=story.sent.replaceAll('.','-');
-    const [year,month,day]=story.sent.split('.');
-    date.textContent='· '+year+' 年 '+month+' 月 '+day+' 日';
-    date.setAttribute('aria-label','原短信日期 '+story.sent);
-    caption.append(date);
+  function letterFrame(...controls) {
+    frame('sms','来信',...controls);
+    caption.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M0 1h16v12H0zm2 2v1h2v1h2v1h4V5h2V4h2V3zm0 3v5h12V6h-2v1h-2v1H6V7H4V6z"/></svg>');
   }
   function body(text) {
     const el=document.createElement('div');
@@ -70,11 +52,6 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     pages=[];
     for(const topic of topics){
       const text=topic.text.replaceAll('{{name}}',()=>person);
-      if(topic.id===progress.topic && progress.paragraph!=null){
-        const count=progress.paragraph;
-        progress.offset=count?Array.from(text.split('\n').slice(0,count).join('\n')).length+1:0;
-        delete progress.paragraph;
-      }
       const chars=Array.from(text);
       let start=0;
       while(start<chars.length){
@@ -109,15 +86,13 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   function show() {
     const {topic,start,copy,last}=pages[cursor];
     const final=cursor===pages.length-1;
-    frame('sms','402 来信',cursor?'上一页':'返回',previous,
+    letterFrame(cursor?'上一页':'返回',previous,
       final?'收好':last&&topic.aside?'继续':'下一页',next);
-    heading();
     display.dataset.topic=topic.id;
     keys.textContent=(cursor+1)+'/'+pages.length;
     display.append(body(copy));
     progress.topic=topic.id;
     progress.offset=start;
-    save();
   }
   function previous() {
     if(!cursor)return pause();
@@ -128,14 +103,12 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     const {topic,last}=pages[cursor];
     if(last && topic.aside && !progress.heard.includes(topic.aside)){
       progress.heard.push(topic.aside);
-      save();
       interrupt(topic.aside);
       return;
     }
     if(cursor===pages.length-1){
       active=false;
-      progress={stage:'closed'};
-      save();
+      saveStage('closed');
       putAway();
       return;
     }
@@ -144,9 +117,10 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   }
   function open(name) {
     person=name;
-    if(progress?.stage!=='reading')progress={stage:'reading',letter:true,topic:topics[0].id,offset:0,heard:[]};
+    progress={topic:topics[0].id,offset:0,heard:[]};
+    saveStage('reading');
     active=true;
-    frame('sms','402 来信','返回',pause,'下一页',next);
+    letterFrame('返回',pause,'下一页',next);
     paginate();
   }
   function dismiss(){
@@ -160,6 +134,9 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     paginate();
   }
   new ResizeObserver(()=>{if(active)paginate()}).observe(display);
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted&&active&&!inAside())open(person);
+  });
   document.fonts.ready.then(()=>{if(active)paginate()});
   return {identify,open,finishOutro,dismiss,rename};
 }
