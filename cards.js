@@ -2,6 +2,7 @@
 const cards = (() => {
   const shared = location.protocol !== 'file:' && document.querySelector('meta[name="shared"]');
   if(shared&&!shared.content)shared.content=location.hash.slice(1).split(/[?&#]/,1)[0].trim();
+  if(shared&&!shared.content&&shared.dataset.public==='402')shared.content='402'.repeat(12);
   const directoryKey = '402.demo.v1.cards';
   const lastKey = shared ? '402.shared.v1.last' : '402.demo.v1.last';
   let session = null, pendingCreate = null, inFlight = null, generation = 0;
@@ -61,6 +62,38 @@ const cards = (() => {
   // A response may be lost after the server has already committed the write.
   let preferredRoute=0;
   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  // A slow connection can still finish. Start the other read without
+  // cancelling the original. Stop the losing fetches only after valid JSON.
+  function firstRead(send,first,count,pictures){
+    const slots=count===2?[first,1-first]:[first];
+    if(!pictures)slots.push(0);
+    const controllers=new Set();
+    return new Promise(resolve=>{
+      let next=0,timer,finished=false;
+      function finish(packet){
+        finished=true;
+        clearTimeout(timer);
+        for(const controller of controllers)controller.abort();
+        resolve(packet);
+      }
+      function start(){
+        clearTimeout(timer);
+        const slot=slots[next++],controller=new AbortController();
+        controllers.add(controller);
+        if(next<slots.length)timer=setTimeout(start,next===1&&count===2?(pictures?3800:1400):5100);
+        send(slot,controller,pictures?26000:next===1?15500:10500).then(packet=>{
+          controllers.delete(controller);
+          if(finished)return;
+          if(packet)return finish(packet);
+          if(controllers.size)return;
+          if(next===slots.length||!navigator.onLine)return finish(null);
+          clearTimeout(timer);
+          timer=setTimeout(start,next===1&&count===2?0:400);
+        });
+      }
+      start();
+    });
+  }
   async function request(body,key,path='/api/cards',onlyRoute=null){
     const room=shared.content;
     if(!room)throw failure('ROOM','邀请链接不完整，请打开群里的原链接。');
@@ -68,40 +101,56 @@ const cards = (() => {
     const headers={'X-Room-Key':room};
     if(key)headers.Authorization='Bearer '+key;
     if(body)headers['Content-Type']='application/json';
-    const routes=[{url:shared.dataset.api+path,method:body?'POST':'GET',
-      headers,body:body?JSON.stringify(body):undefined}];
+    // The public guest book needs no custom header or CORS preflight on GET.
+    // Keep credentials on authenticated calls and out of request URLs.
+    const simple=!body&&shared.dataset.public==='402'&&room==='402'.repeat(12);
+    const routes=[{url:shared.dataset.api+path+(simple?'?room=402':''),method:body?'POST':'GET',
+      headers:simple?{}:headers,body:body?JSON.stringify(body):undefined}];
     const backup=shared.dataset.backup;
     if(backup && shared.dataset.api)routes.push({url:backup,method:'POST',
       headers:{'Content-Type':'text/plain;charset=UTF-8'},
       body:JSON.stringify({room,token:key,body,pictures})});
     const first=onlyRoute??preferredRoute;
     let timedOut=false;
-    const attempts=onlyRoute!==null||body?.op==='vote'?1:2;
-    for(let attempt=0;attempt<attempts;attempt++){
-      const slot=(first+attempt)%routes.length;
+    async function send(slot,ctl,deadline){
       const {url,...options}=routes[slot];
-      const ctl=new AbortController();
-      const rescue=attempt>0||onlyRoute!==null;
-      const deadline=pictures?(rescue||slot?29000:10000):(rescue?11500:4500);
       const timeout=setTimeout(()=>ctl.abort(),deadline);
       try{
         const response=await fetch(url,{...options,cache:'no-store',credentials:'omit',
           redirect:'error',signal:ctl.signal});
         const result=await response.json();
         if(response.ok || (body?.op==='vote' && response.status===409 && result.code==='STALE')){
-          preferredRoute=slot;
-          return result;
+          if(!body&&!pictures&&(!Array.isArray(result)||result.length>8||
+             result.some(c=>!validId(c?.id)||typeof c.name!=='string'||!validAvatar(c.avatar))))return null;
+          if(pictures&&!Array.from({length:8},(_,i)=>result?.['p'+(i+1)])
+            .every(src=>typeof src==='string'&&src.startsWith('data:image/webp;base64,')))return null;
+          return {slot,result};
         }
         // A structured refusal (full room, bad invite or invalid input)
         // must be shown as-is. Only retry transient/transport failures.
         if(response.status<500 && result.message && result.code!=='RELAY'){
-          throw failure(result.code||'SERVER',result.message);
+          return {error:failure(result.code||'SERVER',result.message)};
         }
-      }catch(error){
-        if(typeof error.code==='string')throw error;
+      }catch{
         timedOut ||= ctl.signal.aborted;
       }finally{clearTimeout(timeout)}
-      if(attempt+1<attempts && routes.length===1)await pause(350);
+      return null;
+    }
+    let packet;
+    if(onlyRoute===null&&(!body||body.op==='progress')){
+      packet=await firstRead(send,first,routes.length,pictures);
+    }else{
+      // Never race a mutation. For a vote we still check its receipt first.
+      const attempts=onlyRoute!==null||body.op==='vote'?1:2;
+      for(let i=0;i<attempts&&!packet;i++){
+        if(i&&routes.length===1)await pause(350);
+        packet=await send((first+i)%routes.length,new AbortController(),i||onlyRoute!==null?11500:9000);
+      }
+    }
+    if(packet){
+      if(packet.error)throw packet.error;
+      if(!pictures)preferredRoute=packet.slot;
+      return packet.result;
     }
     if(!navigator.onLine)throw failure('OFFLINE','手机已离线，请联网后重试。');
     if(body?.op==='vote' && routes.length===2 && onlyRoute===null){
@@ -115,8 +164,14 @@ const cards = (() => {
     throw failure('NETWORK',pictures?'头像暂时读不到，请重试。':
       body?'还没收到保存结果，请重试。':timedOut?'读取通讯录超时，点重试。':'暂时连不上通讯录，请重试。');
   }
-  async function list() {
-    return shared ? request() : demoList();
+  let reading=null;
+  function list() {
+    if(!shared)return Promise.resolve().then(demoList);
+    if(!reading){
+      const current=request().finally(()=>{if(reading===current)reading=null});
+      reading=current;
+    }
+    return reading;
   }
   async function write(op, input) {
     if (inFlight) throw failure('BUSY', '正在保存，请稍候。');
@@ -145,6 +200,7 @@ const cards = (() => {
         card = await demoWrite(op, data);
       }
       if (turn !== generation) throw failure('AUTH', '身份已切换，请重新认领。');
+      reading=null;
       if (op === 'update') {
         session.pending = null;
       } else {

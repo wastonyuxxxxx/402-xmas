@@ -276,7 +276,7 @@ figure:before{content:'';position:absolute;top:-4%;left:30%;width:40%;height:9%;
 #list-pages:before{transform:rotate(180deg)}
 .unconfirmed{align-items:center;justify-content:center}
 </style>
-<meta name="shared" content="402402402402402402402402402402402402" data-api="https://room402-christmas-7fx2.cuppedgiraffe2.chatgpt.site" data-backup="https://lbzuahqvdzwwxqxbbohd.supabase.co/functions/v1/room402-directory"></head>
+<meta name="shared" content="402402402402402402402402402402402402" data-api="https://room402-christmas-7fx2.cuppedgiraffe2.chatgpt.site" data-public="402" data-backup="https://lbzuahqvdzwwxqxbbohd.supabase.co/functions/v1/room402-directory"></head>
 <body>
 <main id="scene" data-phase="intro">
   <div class="room"><canvas id="hearth" width="720" height="720"></canvas></div>
@@ -819,6 +819,7 @@ const room = (() => {
 const cards = (() => {
   const shared = location.protocol !== 'file:' && document.querySelector('meta[name="shared"]');
   if(shared&&!shared.content)shared.content=location.hash.slice(1).split(/[?&#]/,1)[0].trim();
+  if(shared&&!shared.content&&shared.dataset.public==='402')shared.content='402'.repeat(12);
   const directoryKey = '402.demo.v1.cards';
   const lastKey = shared ? '402.shared.v1.last' : '402.demo.v1.last';
   let session = null, pendingCreate = null, inFlight = null, generation = 0;
@@ -878,6 +879,38 @@ const cards = (() => {
   // A response may be lost after the server has already committed the write.
   let preferredRoute=0;
   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  // A slow connection can still finish. Start the other read without
+  // cancelling the original. Stop the losing fetches only after valid JSON.
+  function firstRead(send,first,count,pictures){
+    const slots=count===2?[first,1-first]:[first];
+    if(!pictures)slots.push(0);
+    const controllers=new Set();
+    return new Promise(resolve=>{
+      let next=0,timer,finished=false;
+      function finish(packet){
+        finished=true;
+        clearTimeout(timer);
+        for(const controller of controllers)controller.abort();
+        resolve(packet);
+      }
+      function start(){
+        clearTimeout(timer);
+        const slot=slots[next++],controller=new AbortController();
+        controllers.add(controller);
+        if(next<slots.length)timer=setTimeout(start,next===1&&count===2?(pictures?3800:1400):5100);
+        send(slot,controller,pictures?26000:next===1?15500:10500).then(packet=>{
+          controllers.delete(controller);
+          if(finished)return;
+          if(packet)return finish(packet);
+          if(controllers.size)return;
+          if(next===slots.length||!navigator.onLine)return finish(null);
+          clearTimeout(timer);
+          timer=setTimeout(start,next===1&&count===2?0:400);
+        });
+      }
+      start();
+    });
+  }
   async function request(body,key,path='/api/cards',onlyRoute=null){
     const room=shared.content;
     if(!room)throw failure('ROOM','邀请链接不完整，请打开群里的原链接。');
@@ -885,40 +918,56 @@ const cards = (() => {
     const headers={'X-Room-Key':room};
     if(key)headers.Authorization='Bearer '+key;
     if(body)headers['Content-Type']='application/json';
-    const routes=[{url:shared.dataset.api+path,method:body?'POST':'GET',
-      headers,body:body?JSON.stringify(body):undefined}];
+    // The public guest book needs no custom header or CORS preflight on GET.
+    // Keep credentials on authenticated calls and out of request URLs.
+    const simple=!body&&shared.dataset.public==='402'&&room==='402'.repeat(12);
+    const routes=[{url:shared.dataset.api+path+(simple?'?room=402':''),method:body?'POST':'GET',
+      headers:simple?{}:headers,body:body?JSON.stringify(body):undefined}];
     const backup=shared.dataset.backup;
     if(backup && shared.dataset.api)routes.push({url:backup,method:'POST',
       headers:{'Content-Type':'text/plain;charset=UTF-8'},
       body:JSON.stringify({room,token:key,body,pictures})});
     const first=onlyRoute??preferredRoute;
     let timedOut=false;
-    const attempts=onlyRoute!==null||body?.op==='vote'?1:2;
-    for(let attempt=0;attempt<attempts;attempt++){
-      const slot=(first+attempt)%routes.length;
+    async function send(slot,ctl,deadline){
       const {url,...options}=routes[slot];
-      const ctl=new AbortController();
-      const rescue=attempt>0||onlyRoute!==null;
-      const deadline=pictures?(rescue||slot?29000:10000):(rescue?11500:4500);
       const timeout=setTimeout(()=>ctl.abort(),deadline);
       try{
         const response=await fetch(url,{...options,cache:'no-store',credentials:'omit',
           redirect:'error',signal:ctl.signal});
         const result=await response.json();
         if(response.ok || (body?.op==='vote' && response.status===409 && result.code==='STALE')){
-          preferredRoute=slot;
-          return result;
+          if(!body&&!pictures&&(!Array.isArray(result)||result.length>8||
+             result.some(c=>!validId(c?.id)||typeof c.name!=='string'||!validAvatar(c.avatar))))return null;
+          if(pictures&&!Array.from({length:8},(_,i)=>result?.['p'+(i+1)])
+            .every(src=>typeof src==='string'&&src.startsWith('data:image/webp;base64,')))return null;
+          return {slot,result};
         }
         // A structured refusal (full room, bad invite or invalid input)
         // must be shown as-is. Only retry transient/transport failures.
         if(response.status<500 && result.message && result.code!=='RELAY'){
-          throw failure(result.code||'SERVER',result.message);
+          return {error:failure(result.code||'SERVER',result.message)};
         }
-      }catch(error){
-        if(typeof error.code==='string')throw error;
+      }catch{
         timedOut ||= ctl.signal.aborted;
       }finally{clearTimeout(timeout)}
-      if(attempt+1<attempts && routes.length===1)await pause(350);
+      return null;
+    }
+    let packet;
+    if(onlyRoute===null&&(!body||body.op==='progress')){
+      packet=await firstRead(send,first,routes.length,pictures);
+    }else{
+      // Never race a mutation. For a vote we still check its receipt first.
+      const attempts=onlyRoute!==null||body.op==='vote'?1:2;
+      for(let i=0;i<attempts&&!packet;i++){
+        if(i&&routes.length===1)await pause(350);
+        packet=await send((first+i)%routes.length,new AbortController(),i||onlyRoute!==null?11500:9000);
+      }
+    }
+    if(packet){
+      if(packet.error)throw packet.error;
+      if(!pictures)preferredRoute=packet.slot;
+      return packet.result;
     }
     if(!navigator.onLine)throw failure('OFFLINE','手机已离线，请联网后重试。');
     if(body?.op==='vote' && routes.length===2 && onlyRoute===null){
@@ -932,8 +981,14 @@ const cards = (() => {
     throw failure('NETWORK',pictures?'头像暂时读不到，请重试。':
       body?'还没收到保存结果，请重试。':timedOut?'读取通讯录超时，点重试。':'暂时连不上通讯录，请重试。');
   }
-  async function list() {
-    return shared ? request() : demoList();
+  let reading=null;
+  function list() {
+    if(!shared)return Promise.resolve().then(demoList);
+    if(!reading){
+      const current=request().finally(()=>{if(reading===current)reading=null});
+      reading=current;
+    }
+    return reading;
   }
   async function write(op, input) {
     if (inFlight) throw failure('BUSY', '正在保存，请稍候。');
@@ -962,6 +1017,7 @@ const cards = (() => {
         card = await demoWrite(op, data);
       }
       if (turn !== generation) throw failure('AUTH', '身份已切换，请重新认领。');
+      reading=null;
       if (op === 'update') {
         session.pending = null;
       } else {
@@ -1764,7 +1820,7 @@ function finishLine(){
 function playLine(){
   stopText();
   if(!inAside())room.talk();
-  if(!presets && !loadingPresets)loadPictures().catch(()=>{});
+  if(!presets&&!loadingPresets&&(!cards.shared||me||earlyBook))loadPictures().catch(()=>{});
   const [who,text]=currentLine(), chars=Array.from(text);
   change.hidden=!me||inAside();
   const finished=chapter==='finished';
@@ -2032,27 +2088,53 @@ function showList(data){
   }
   focusRow(rows().findIndex(btn=>btn.dataset.id===directoryCursor));
 }
+// Warm just this page's shared book while the fireplace plays. No identity
+// is claimed, and a reload never recovers an old list from device storage.
+let earlyBook=null,openingBook=false,reconnect,attempt=0;
+function warmDirectory(){
+  if(!cards.shared||me||page||document.hidden||earlyBook)return;
+  cards.list().then(data=>{
+    if(page||me)return;
+    earlyBook={data,time:Date.now()};
+    if(inPhase('talk')||task==='directory')loadPictures().catch(()=>{});
+  }).catch(()=>{}); // Opening the handset starts a new attempt if this failed.
+}
 async function directory(){
+  if(openingBook)return;
+  clearTimeout(reconnect);
+  openingBook=true;
+  const warm=earlyBook;
+  earlyBook=null;
   frame('loading','通讯录','返回',pausePhone,'',()=>{});
   action.disabled=true;
-  display.append(element('span','notice','正在读取…'));
+  const status=element('span','notice','正在读取…');
+  display.append(status);
+  const slow=setTimeout(()=>{status.textContent='正在重新连接…'},3500);
   try{
-    const data=await cards.list();
+    const data=warm&&Date.now()-warm.time<30000?warm.data:await cards.list();
+    attempt=0;
     showList(data);
+    if(data===warm?.data&&Date.now()-warm.time>4000)refreshList(true);
     if(!presets)loadPictures().catch(()=>{});
   }catch(e){
     errorScreen(e.message,directory,me?waitMouse:pausePhone);
     page='directory-error';
-  }
+    if(e.code==='NETWORK'){
+      reconnect=setTimeout(()=>{
+        if(page==='directory-error'&&inPhase('game')&&!document.hidden)directory();
+      },Math.min(30000,4000*2**attempt++));
+    }
+  }finally{openingBook=false;clearTimeout(slow)}
 }
 // Other guests may save while this phone stays open. Never refresh an editor.
-async function refreshList(){
-  if(page!=='list'||!inPhase('game')||document.hidden||refreshInFlight)return;
+async function refreshList(duringPickup=false){
+  const visible=()=>inPhase('game')||(duringPickup&&inPhase('zoom'));
+  if(page!=='list'||!visible()||document.hidden||refreshInFlight)return;
   refreshInFlight=true;
   const before=list;
   try{
     const data=await cards.list();
-    if(page==='list'&&list===before&&inPhase('game')&&JSON.stringify(before)!==JSON.stringify(data)){
+    if(page==='list'&&list===before&&visible()&&JSON.stringify(before)!==JSON.stringify(data)){
       showList(data);
     }
   }catch{ /* Keep the last known list. Manual refresh reports network failures. */ }
@@ -2060,7 +2142,9 @@ async function refreshList(){
 }
 setInterval(refreshList,10000);
 function restoreConnection(){
-  if(!inPhase('game')||document.hidden)return;
+  if(document.hidden)return;
+  if(!page&&!me)return warmDirectory();
+  if(!inPhase('game'))return;
   if(page==='directory-error')directory();
   else if(page==='list')refreshList();
   else if(page==='gallery'&&!presets&&!loadingPresets)gallery();
@@ -2230,6 +2314,7 @@ const notice=createNoticeReader({
 });
 const voting=createPoll();
 waitMouse();
+warmDirectory();
 </script>
 </body>
 </html>

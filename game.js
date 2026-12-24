@@ -55,7 +55,7 @@ function finishLine(){
 function playLine(){
   stopText();
   if(!inAside())room.talk();
-  if(!presets && !loadingPresets)loadPictures().catch(()=>{});
+  if(!presets&&!loadingPresets&&(!cards.shared||me||earlyBook))loadPictures().catch(()=>{});
   const [who,text]=currentLine(), chars=Array.from(text);
   change.hidden=!me||inAside();
   const finished=chapter==='finished';
@@ -323,27 +323,53 @@ function showList(data){
   }
   focusRow(rows().findIndex(btn=>btn.dataset.id===directoryCursor));
 }
+// Warm just this page's shared book while the fireplace plays. No identity
+// is claimed, and a reload never recovers an old list from device storage.
+let earlyBook=null,openingBook=false,reconnect,attempt=0;
+function warmDirectory(){
+  if(!cards.shared||me||page||document.hidden||earlyBook)return;
+  cards.list().then(data=>{
+    if(page||me)return;
+    earlyBook={data,time:Date.now()};
+    if(inPhase('talk')||task==='directory')loadPictures().catch(()=>{});
+  }).catch(()=>{}); // Opening the handset starts a new attempt if this failed.
+}
 async function directory(){
+  if(openingBook)return;
+  clearTimeout(reconnect);
+  openingBook=true;
+  const warm=earlyBook;
+  earlyBook=null;
   frame('loading','通讯录','返回',pausePhone,'',()=>{});
   action.disabled=true;
-  display.append(element('span','notice','正在读取…'));
+  const status=element('span','notice','正在读取…');
+  display.append(status);
+  const slow=setTimeout(()=>{status.textContent='正在重新连接…'},3500);
   try{
-    const data=await cards.list();
+    const data=warm&&Date.now()-warm.time<30000?warm.data:await cards.list();
+    attempt=0;
     showList(data);
+    if(data===warm?.data&&Date.now()-warm.time>4000)refreshList(true);
     if(!presets)loadPictures().catch(()=>{});
   }catch(e){
     errorScreen(e.message,directory,me?waitMouse:pausePhone);
     page='directory-error';
-  }
+    if(e.code==='NETWORK'){
+      reconnect=setTimeout(()=>{
+        if(page==='directory-error'&&inPhase('game')&&!document.hidden)directory();
+      },Math.min(30000,4000*2**attempt++));
+    }
+  }finally{openingBook=false;clearTimeout(slow)}
 }
 // Other guests may save while this phone stays open. Never refresh an editor.
-async function refreshList(){
-  if(page!=='list'||!inPhase('game')||document.hidden||refreshInFlight)return;
+async function refreshList(duringPickup=false){
+  const visible=()=>inPhase('game')||(duringPickup&&inPhase('zoom'));
+  if(page!=='list'||!visible()||document.hidden||refreshInFlight)return;
   refreshInFlight=true;
   const before=list;
   try{
     const data=await cards.list();
-    if(page==='list'&&list===before&&inPhase('game')&&JSON.stringify(before)!==JSON.stringify(data)){
+    if(page==='list'&&list===before&&visible()&&JSON.stringify(before)!==JSON.stringify(data)){
       showList(data);
     }
   }catch{ /* Keep the last known list. Manual refresh reports network failures. */ }
@@ -351,7 +377,9 @@ async function refreshList(){
 }
 setInterval(refreshList,10000);
 function restoreConnection(){
-  if(!inPhase('game')||document.hidden)return;
+  if(document.hidden)return;
+  if(!page&&!me)return warmDirectory();
+  if(!inPhase('game'))return;
   if(page==='directory-error')directory();
   else if(page==='list')refreshList();
   else if(page==='gallery'&&!presets&&!loadingPresets)gallery();
@@ -521,3 +549,4 @@ const notice=createNoticeReader({
 });
 const voting=createPoll();
 waitMouse();
+warmDirectory();
