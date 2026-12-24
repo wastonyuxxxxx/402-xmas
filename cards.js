@@ -12,6 +12,30 @@ const cards = (() => {
   const validId = id => typeof id === 'string' && /^0[1-8]$/.test(id);
   const validAvatar = avatar => typeof avatar === 'string' && (/^p[1-8]$/.test(avatar) ||
     (avatar.startsWith('rgb:') && avatar.length === 9220 && !/[^A-Za-z0-9+/]/.test(avatar.slice(4))));
+  const publicBook=shared&&shared.dataset.public==='402'&&shared.content==='402'.repeat(12);
+  const validList=rows=>Array.isArray(rows)&&rows.length<=8&&
+    rows.every(c=>validId(c?.id)&&typeof c.name==='string'&&validAvatar(c.avatar));
+  const cacheKey='402.book.20261224.v1',ttl=15*60*1000;
+  function forgetBook(){
+    if(publicBook)try{localStorage.removeItem(cacheKey)}catch{}
+  }
+  function recent(){
+    if(!publicBook)return null;
+    try{
+      const saved=JSON.parse(localStorage.getItem(cacheKey));
+      const age=Date.now()-saved?.at;
+      if(age>=0&&age<ttl&&validList(saved.rows))return saved.rows;
+    }catch{}
+    forgetBook();
+    return null;
+  }
+  // Only the public fields visible on a card, never claim tokens or votes.
+  function remember(rows){
+    if(!publicBook||!validList(rows))return;
+    if(!rows.length)return forgetBook();
+    try{localStorage.setItem(cacheKey,JSON.stringify({at:Date.now(),
+      rows:rows.map(({id,name,avatar})=>({id,name,avatar}))}))}catch{}
+  }
 
   function profile(input) {
     const name = typeof input?.name === 'string' ? input.name.trim() : '';
@@ -94,7 +118,7 @@ const cards = (() => {
       start();
     });
   }
-  async function request(body,key,path='/api/cards',onlyRoute=null){
+  async function request(body,key,path='/api/cards',onlyRoute=null,art=''){
     const room=shared.content;
     if(!room)throw failure('ROOM','邀请链接不完整，请打开群里的原链接。');
     const pictures=path==='/api/portraits';
@@ -103,27 +127,30 @@ const cards = (() => {
     if(body)headers['Content-Type']='application/json';
     // The public guest book needs no custom header or CORS preflight on GET.
     // Keep credentials on authenticated calls and out of request URLs.
-    const simple=!body&&shared.dataset.public==='402'&&room==='402'.repeat(12);
-    const routes=[{url:shared.dataset.api+path+(simple?'?room=402':''),method:body?'POST':'GET',
+    const simple=!body&&publicBook;
+    const query=simple?'?room=402'+(art?'&art='+art:''):'';
+    const routes=[{url:shared.dataset.api+path+query,method:body?'POST':'GET',
       headers:simple?{}:headers,body:body?JSON.stringify(body):undefined}];
     const backup=shared.dataset.backup;
     if(backup && shared.dataset.api)routes.push({url:backup,method:'POST',
       headers:{'Content-Type':'text/plain;charset=UTF-8'},
-      body:JSON.stringify({room,token:key,body,pictures})});
+      body:JSON.stringify({room,token:key,body,pictures,art:publicBook&&pictures?art:undefined})});
     const first=onlyRoute??preferredRoute;
     let timedOut=false;
     async function send(slot,ctl,deadline){
       const {url,...options}=routes[slot];
       const timeout=setTimeout(()=>ctl.abort(),deadline);
       try{
-        const response=await fetch(url,{...options,cache:'no-store',credentials:'omit',
+        const response=await fetch(url,{...options,cache:art==='lcd1'&&!slot?'default':'no-store',credentials:'omit',
           redirect:'error',signal:ctl.signal});
         const result=await response.json();
         if(response.ok || (body?.op==='vote' && response.status===409 && result.code==='STALE')){
-          if(!body&&!pictures&&(!Array.isArray(result)||result.length>8||
-             result.some(c=>!validId(c?.id)||typeof c.name!=='string'||!validAvatar(c.avatar))))return null;
-          if(pictures&&!Array.from({length:8},(_,i)=>result?.['p'+(i+1)])
-            .every(src=>typeof src==='string'&&src.startsWith('data:image/webp;base64,')))return null;
+          if(!body&&!pictures&&!validList(result))return null;
+          if(pictures){
+            const ids=art.startsWith('p')?[art]:Array.from({length:8},(_,i)=>'p'+(i+1));
+            const compact=art==='lcd1'&&ids.every(id=>/^[A-Za-z0-9+/]{3840}$/.test(result?.lcd?.[id]));
+            if(!compact&&!ids.every(id=>result?.[id]?.startsWith('data:image/webp;base64,')))return null;
+          }
           return {slot,result};
         }
         // A structured refusal (full room, bad invite or invalid input)
@@ -168,16 +195,24 @@ const cards = (() => {
   function list() {
     if(!shared)return Promise.resolve().then(demoList);
     if(!reading){
-      const current=request().finally(()=>{if(reading===current)reading=null});
+      const current=request().then(data=>{
+        if(reading===current)remember(data);
+        return data;
+      }).catch(error=>{
+        if(error.code==='ROOM'||error.code==='DENIED')forgetBook();
+        throw error;
+      }).finally(()=>{if(reading===current)reading=null});
       reading=current;
     }
     return reading;
   }
-  async function write(op, input) {
+  async function write(op, input, expected) {
     if (inFlight) throw failure('BUSY', '正在保存，请稍候。');
     if (op === 'claim' && !validId(input)) throw failure('ID', '请选择通讯录中的名片。');
     if (op === 'update' && (!session || input?.id !== session.id)) throw failure('AUTH', '请先认领名片。');
     const data = op === 'claim' ? {id:input} : profile(input);
+    if(shared&&op!=='update')data.withProgress=true;
+    if(shared&&op==='claim'&&expected)data.expected=profile(expected);
     if (op === 'update') data.id = session.id;
     const turn = generation;
     inFlight = op;
@@ -196,11 +231,25 @@ const cards = (() => {
           data.revision = session.pending.revision;
         }
         card = await request({op, ...data}, key);
+        if(op==='claim'&&data.expected&&
+            (data.expected.name!==card.name||data.expected.avatar!==card.avatar)){
+          // Older servers may not yet compare the preview. Don't switch to
+          // a different name or picture without showing it for confirmation.
+          request({op:'signOut'},key).catch(()=>{});
+          throw failure('CHANGED','名片有更新，请重新选择。');
+        }
       } else {
         card = await demoWrite(op, data);
       }
       if (turn !== generation) throw failure('AUTH', '身份已切换，请重新认领。');
       reading=null;
+      if(shared&&publicBook){
+        const previous=recent();
+        if(previous){
+          const other=previous.filter(row=>row.id!==card.id);
+          remember([...other,card].sort((a,b)=>Number(a.id)-Number(b.id)));
+        }else if(op==='create'&&card.id==='01')remember([card]);
+      }
       if (op === 'update') {
         session.pending = null;
       } else {
@@ -222,9 +271,22 @@ const cards = (() => {
     session = pendingCreate = inFlight = null;
     if (shared && key) await request({op:'signOut'}, key).catch(() => {});
   }
-  async function portraits(){
+  const artKey='402.lcd.20261224.v1';
+  function saveLCD(tiles){
+    if(publicBook)try{
+      localStorage.setItem(artKey,JSON.stringify({at:Date.now(),tiles}));
+    }catch{}
+  }
+  async function portraits(art='lcd1'){
     if (window.portraits) return window.portraits;
-    if (shared) return request(null, null, '/api/portraits');
+    if(publicBook&&art==='lcd1')try{
+      const saved=JSON.parse(localStorage.getItem(artKey));
+      const age=Date.now()-saved?.at;
+      if(age>=0&&age<86400000&&Array.from({length:8},(_,i)=>saved.tiles?.['p'+(i+1)])
+        .every(s=>typeof s==='string'&&/^[A-Za-z0-9+/]{3840}$/.test(s)))return {lcd:saved.tiles,local:true};
+      localStorage.removeItem(artKey);
+    }catch{}
+    if (shared) return request(null, null, '/api/portraits',null,publicBook?art:'');
     throw failure('BUILD', '请用打包后的邀请函打开。');
   }
   async function poll(body){
@@ -235,9 +297,9 @@ const cards = (() => {
     if(!['ready','open','closed'].includes(result.phase))throw failure('NETWORK','还没收到保存结果。再试一次？');
     return result;
   }
-  return {list, last, signOut, portraits, shared:!!shared, receipt:token,
+  return {list, recent, forgetBook, last, signOut, portraits, saveLCD, shared:!!shared, receipt:token,
     progress:(attempt,roster=false)=>poll({op:'progress',profile:true,roster,topic:attempt?.topic,receipt:attempt?.receipt}),
     vote:attempt=>poll({op:'vote',...attempt}),
     create:input => write('create', input),
-    claim:id => write('claim', id), update:input => write('update', input)};
+    claim:(id,expected) => write('claim', id,expected), update:input => write('update', input)};
 })();

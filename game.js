@@ -190,6 +190,7 @@ function loadPictures(){
   if(!loadingPresets)loadingPresets=cards.portraits().then(async data=>{
     const images=await Promise.all(Array.from({length:8},async (_,i)=>{
       const key='p'+(i+1),src=data?.[key];
+      if(data?.lcd?.[key])return [key,atob(data.lcd[key])];
       if(!src?.startsWith('data:image/webp;base64,'))throw new Error('头像没有下载完整。');
       const image=new Image();
       image.src=src;
@@ -197,12 +198,30 @@ function loadPictures(){
       return [key,image];
     }));
     presets=Object.fromEntries(images);
+    // Cache the same small two-bit samples even if a relay still returns
+    // the previous full-sized format. Never persist the colour photos.
+    if(cards.shared&&!data.lcd){
+      try{cards.saveLCD(Object.fromEntries(images.map(([key,img],i)=>[key,lcd.pack(img,i)])))}catch{}
+    }else if(data.lcd&&!data.local)cards.saveLCD(data.lcd);
     display.querySelectorAll('[data-preset]').forEach(placeholder=>{
       placeholder.replaceWith(avatarOf(placeholder.dataset.preset,placeholder.dataset.large==='true'));
     });
     return presets;
   }).finally(()=>loadingPresets=null);
   return loadingPresets;
+}
+const fullPictures=new Map();
+async function fullPicture(id){
+  if(!fullPictures.has(id)){
+    const task=cards.portraits(id).then(async data=>{
+      const image=new Image();
+      image.src=data[id];
+      await image.decode();
+      return image;
+    }).catch(err=>{fullPictures.delete(id);throw err});
+    fullPictures.set(id,task);
+  }
+  return fullPictures.get(id);
 }
 const side=48, localPhotos=new WeakMap();
 function samples(value){
@@ -222,6 +241,7 @@ function sourceOf(value,localPhoto){
 }
 function avatarOf(value,large=false,localPhoto){
   const source=sourceOf(value,localPhoto);
+  if(typeof source==='string')return lcd.unpack(source,large);
   if(!source){
     const img=element('img','preset');
     img.alt='';
@@ -289,18 +309,20 @@ function turnListPage(step){
   const next=(Math.floor(selected/size)+step+count)%count;
   focusRow(next*size);
 }
-function showList(data){
+function newContact(){
+  const add=element('button','row add');
+  add.append(element('span','plus','＋'),element('span','','新建我的名片'));
+  add.onclick=()=>{directoryCursor=null;namePage({name:'',avatar:''})};
+  return add;
+}
+function showList(data,stale=false){
   list=data;
+  showingCache=stale;
   const lastId=!me&&cards.last();
   const last=list.find(item=>item.id===lastId);
   const full=list.length>=8;
-  frame('list','通讯录  '+list.length+'/8',me?'返回':'刷新',me?waitMouse:directory,'选择',()=>rows()[selected]?.click());
-  if(!full){
-    const add=element('button','row add');
-    add.append(element('span','plus','＋'),element('span','','新建我的名片'));
-    add.onclick=()=>{directoryCursor=null;namePage({name:'',avatar:''})};
-    display.append(add);
-  }
+  frame('list',(stale?'上次名单  ':'通讯录  ')+list.length+'/8',me?'返回':'刷新',me?waitMouse:directory,'选择',()=>rows()[selected]?.click());
+  if(!full)display.append(newContact());
   for(const item of list){
     const btn=element('button','row');
     btn.dataset.id=item.id;
@@ -323,9 +345,9 @@ function showList(data){
   }
   focusRow(rows().findIndex(btn=>btn.dataset.id===directoryCursor));
 }
-// Warm just this page's shared book while the fireplace plays. No identity
-// is claimed, and a reload never recovers an old list from device storage.
-let earlyBook=null,openingBook=false,reconnect,attempt=0;
+// Local hints let the user browse immediately. Only a live response can
+// confirm a card, create a new identity or advance the room's phase.
+let earlyBook=null,openingBook=false,reconnect,attempt=0,showingCache=false;
 function warmDirectory(){
   if(!cards.shared||me||page||document.hidden||earlyBook)return;
   cards.list().then(data=>{
@@ -340,18 +362,38 @@ async function directory(){
   openingBook=true;
   const warm=earlyBook;
   earlyBook=null;
-  frame('loading','通讯录','返回',pausePhone,'',()=>{});
-  action.disabled=true;
-  const status=element('span','notice','正在读取…');
-  display.append(status);
-  const slow=setTimeout(()=>{status.textContent='正在重新连接…'},3500);
+  const cached=cards.recent();
+  const ready=warm&&Date.now()-warm.time<30000;
+  let slow;
+  if(!ready&&cached){
+    showList(cached,true);
+    if(!presets)loadPictures().catch(()=>{});
+  }else if(!ready){
+    frame('loading','通讯录','返回',pausePhone,'',()=>{});
+    action.disabled=true;
+    const status=element('span','notice','正在读取…');
+    display.append(status);
+    if(cards.shared&&!cards.last()&&!me){
+      slow=setTimeout(()=>{
+        if(!status.isConnected||page!=='loading')return;
+        const add=newContact();
+        display.prepend(add);
+        add.classList.add('selected');
+        control(action,'选择',()=>add.click());
+        status.textContent='正在同步已有名片…';
+      },650);
+    }
+  }
   try{
-    const data=warm&&Date.now()-warm.time<30000?warm.data:await cards.list();
+    const data=ready?warm.data:await cards.list();
     attempt=0;
+    if(!ready&&!['loading','list'].includes(page))return;
     showList(data);
     if(data===warm?.data&&Date.now()-warm.time>4000)refreshList(true);
     if(!presets)loadPictures().catch(()=>{});
   }catch(e){
+    if(!['list','loading'].includes(page))return;
+    if(cached&&['NETWORK','OFFLINE'].includes(e.code))return;
     errorScreen(e.message,directory,me?waitMouse:pausePhone);
     page='directory-error';
     if(e.code==='NETWORK'){
@@ -361,15 +403,27 @@ async function directory(){
     }
   }finally{openingBook=false;clearTimeout(slow)}
 }
+function returnDirectory(){
+  if(!cards.shared)return showList(list);
+  if(openingBook){
+    const cached=cards.recent();
+    if(cached)return showList(cached,true);
+    frame('loading','通讯录','返回',pausePhone,'',()=>{});
+    display.append(element('span','notice','正在读取…'));
+    return;
+  }
+  if(showingCache||!list.length||!list.some(row=>row.id===directoryCursor))return directory();
+  showList(list);
+}
 // Other guests may save while this phone stays open. Never refresh an editor.
 async function refreshList(duringPickup=false){
   const visible=()=>inPhase('game')||(duringPickup&&inPhase('zoom'));
-  if(page!=='list'||!visible()||document.hidden||refreshInFlight)return;
+  if(page!=='list'||!visible()||document.hidden||refreshInFlight||(openingBook&&!duringPickup))return;
   refreshInFlight=true;
   const before=list;
   try{
     const data=await cards.list();
-    if(page==='list'&&list===before&&visible()&&JSON.stringify(before)!==JSON.stringify(data)){
+    if(page==='list'&&list===before&&visible()&&(showingCache||JSON.stringify(before)!==JSON.stringify(data))){
       showList(data);
     }
   }catch{ /* Keep the last known list. Manual refresh reports network failures. */ }
@@ -389,7 +443,7 @@ window.addEventListener('online',restoreConnection);
 function namePage(data){
   draft=data;
   frame('name-entry',data.id?'编辑名片  '+data.id:'新建我的名片',data.id?'取消':'返回',
-    ()=>showList(list),'下一步',()=>{if(draft.name.trim())gallery()});
+    returnDirectory,'下一步',()=>{if(draft.name.trim())gallery()});
   lcd.nameField(display,action,draft);
 }
 function chooseAvatar(value){
@@ -442,11 +496,15 @@ upload.onchange=async()=>{
 function preview(item,claim){
   const title=claim?'这是你吗？':'名片预览';
   frame(claim?'claim':'preview',item.id?title+'  '+item.id:title,
-    claim?'不是我':'返回',claim?()=>showList(list):gallery,
+    claim?'不是我':'返回',claim?returnDirectory:gallery,
     claim?'是我':'保存',()=>submit(item,claim));
   const local=localPhotos.get(item);
   const open=()=>{
     const image=sourceOf(item.avatar,local);
+    if(typeof image==='string'||(!image&&item.avatar.startsWith('p'))){
+      const small=typeof image==='string'?lcd.unpack(image,true):avatarOf(item.avatar,true,local);
+      return lcd.expand(small,()=>fullPicture(item.avatar));
+    }
     if(image)lcd.show(image);
   };
   display.append(lcd.photoButton(open,avatarOf(item.avatar,true,local)),lcd.notes(item.name,open));
@@ -456,17 +514,27 @@ async function submit(item,claim){
   const editing=!claim&&Boolean(item.id);
   setBusy(true);
   try{
-    me=await (claim?cards.claim(item.id):editing?cards.update(item):cards.create(item));
+    me=await (claim?cards.claim(item.id,item):editing?cards.update(item):cards.create(item));
     if(!editing){
       startChapter(notice.identify(me.id),true);
-      if(cards.shared)return await voting.identify();
+      if(cards.shared){
+        const progress=me.progress;
+        delete me.progress;
+        return await voting.identify(progress);
+      }
     }
     draft=null; directoryCursor=null;
     display.replaceChildren();
     room.beep(1320,.12);room.beep(1580,.15,.12);
     waitMouse();
   }catch(e){
-    if(e.code==='AUTH'||e.code==='FULL'){
+    if(e.code==='CHANGED'){
+      cards.forgetBook();
+      directoryCursor=null;
+      errorScreen(e.message,directory,directory);
+      control(action,'通讯录',directory);
+    }else if(e.code==='AUTH'||e.code==='FULL'){
+      cards.forgetBook();
       cards.signOut(); me=null; startChapter('intro'); directoryCursor=null;
       errorScreen(e.message,directory,directory);
       control(action,'通讯录',directory);

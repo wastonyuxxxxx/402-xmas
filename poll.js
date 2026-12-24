@@ -51,7 +51,7 @@ function createPoll(){
     startChapter('intro');
     waitMouse();
   }
-  async function identify(){
+  async function identify(confirmed){
     sequence++;
     state=pending=null;
     checking=null;
@@ -59,7 +59,7 @@ function createPoll(){
     directoryCursor=null;
     setBusy(true);
     try{
-      const result=await cards.progress();
+      const result=confirmed?.phase?confirmed:await cards.progress();
       syncProfile(result);
       state=result;
       display.replaceChildren();

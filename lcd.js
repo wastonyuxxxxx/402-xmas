@@ -56,6 +56,33 @@ const lcd=(()=>{
     return el;
   }
 
+  function pack(image,index){
+    let bytes='';
+    for(const size of [48,96]){
+      const canvas=render(image,index,size,'green',size===48);
+      const rgba=canvas.getContext('2d').getImageData(0,0,size,size).data;
+      for(let k=3;k<rgba.length;k+=16){
+        let n=0;
+        for(let j=0;j<4;j++)n|=(rgba[k+4*j]/85)<<(2*j);
+        bytes+=String.fromCharCode(n);
+      }
+    }
+    return btoa(bytes);
+  }
+  function unpack(bytes,large){
+    const n=large?96:48,offset=large?576:0;
+    const el=document.createElement('canvas');
+    el.className='pixel';
+    el.width=el.height=n;
+    const ctx=el.getContext('2d'),img=ctx.createImageData(n,n);
+    for(let i=0;i<n*n;i++){
+      const a=4*i;
+      img.data[a]=24; img.data[a+1]=37; img.data[a+2]=14;
+      img.data[a+3]=85*((bytes.charCodeAt(offset+(i>>2))>>((i%4)*2))&3);
+    }
+    ctx.putImageData(img,0,0);
+    return el;
+  }
   // Only the two chevrons move. Keep the original soft key and label dimensions.
   const path='M4 0h2v1H5v1H4v1H3v1H2v1h1v1h1v1h1v1h1v1H4V8H3V7H2V6H1V5H0V4h1V3h1V2h1V1h1Z';
   const arrows='<svg class="lcd-peek" viewBox="0 0 13 9" shape-rendering="crispEdges" aria-hidden="true"><path d="'+path+'"/><path transform="translate(7)" d="'+path+'"/></svg>';
@@ -81,7 +108,36 @@ const lcd=(()=>{
     view.showModal();
   }
   view.onclick=e=>{if(e.target===view||e.target===photo)view.close()};
-  view.onclose=()=>photo.removeAttribute('src');
+  const status=document.createElement('button');
+  status.id='print-status';status.hidden=true;
+  view.querySelector('figure')?.append(status);
+  let activePhoto=0;
+  async function expand(preview,load){
+    const id=++activePhoto;
+    if(!view.open)show(preview);
+    status.hidden=false;
+    status.disabled=true;
+    status.textContent='正在展开…';
+    try{
+      const image=await load();
+      if(view.open&&id===activePhoto){
+        photo.src=image.src;
+        photo.classList.remove('pixel');
+        status.hidden=true;
+      }
+    }catch{
+      if(view.open&&id===activePhoto){
+        status.disabled=false;
+        status.textContent='点此重试';
+        status.onclick=()=>expand(preview,load);
+      }
+    }
+  }
+  view.onclose=()=>{
+    activePhoto++;
+    status.hidden=true;status.onclick=null;
+    photo.removeAttribute('src');
+  };
   const nameLimit=10;
   const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null;
   const splitName=value=>segmenter?Array.from(segmenter.segment(value.trim()),part=>part.segment):Array.from(value.trim());
@@ -124,5 +180,5 @@ const lcd=(()=>{
     column.append(name,photoButton(open));
     return column;
   }
-  return {order,render,photoButton,show,arrows,view,notes,nameField,nameLimit,splitName};
+  return {order,render,pack,unpack,expand,photoButton,show,arrows,view,notes,nameField,nameLimit,splitName};
 })();
