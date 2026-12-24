@@ -1,30 +1,8 @@
-// Persist the mouse dialogue stage only. Page and aside state live for one reading.
+// Pages and asides live for one reading. A previous visit cannot choose a chapter.
 function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   const keys = document.querySelector('#sms-pages');
   const caption = document.querySelector('#caption');
-  const prefix = '402.notice.' + story.sent + (document.querySelector('meta[name="shared"]') ? '.shared.' : '.demo.');
-  const cache = new Map();
-  let topics;
-  let id, progress, person, pages=[], cursor=0, active=false;
-  function saveStage(stage) {
-    cache.set(id,stage);
-    try { localStorage.setItem(prefix+id,JSON.stringify({stage})); } catch {}
-  }
-  function identify(number) {
-    id=number;
-    active=false;
-    let stage=cache.get(id);
-    if(!stage){
-      try {stage=JSON.parse(localStorage.getItem(prefix+id))?.stage} catch {}
-    }
-    if(stage==='closed')return 'outro';
-    if(stage==='read')return 'again';
-    if(stage==='reading')return 'resume';
-    return 'after';
-  }
-  function finishOutro() {
-    saveStage('read');
-  }
+  let topics, progress, person, pages=[], cursor=0, active=false;
 
   function letterFrame(...controls) {
     frame('sms','来信',...controls);
@@ -108,7 +86,6 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     }
     if(cursor===pages.length-1){
       active=false;
-      saveStage('closed');
       putAway();
       return;
     }
@@ -119,7 +96,6 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     person=name;
     topics=story.notice;
     progress={topic:topics[0].id,offset:0,heard:[]};
-    saveStage('reading');
     active=true;
     letterFrame('返回',pause,'下一页',next);
     paginate();
@@ -139,5 +115,5 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     if(event.persisted&&active&&!inAside())open(person);
   });
   document.fonts.ready.then(()=>{if(active)paginate()});
-  return {identify,open,finishOutro,dismiss,rename};
+  return {open,dismiss,rename};
 }

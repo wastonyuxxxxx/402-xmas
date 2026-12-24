@@ -32,7 +32,7 @@ function currentLine(){
   const [who,text]=script[line];
   return [who,text.replaceAll('{{name}}',()=>me?.name||'')];
 }
-function startChapter(key,justRecognized=false,lines=key==='resume'?[]:story[key]){
+function startChapter(key,justRecognized=false,lines=story[key]){
   stopText();
   chapter=key;
   script=justRecognized?[...story.recognized,...lines]:lines;
@@ -121,7 +121,6 @@ function finishTalk(){
   }
   if(voting.inStory())return voting.afterTalk();
   if(chapter==='outro'){
-    notice.finishOutro();
     startChapter('again');
     return waitMouse();
   }
@@ -134,7 +133,12 @@ dialog.onclick=()=>{
 };
 back.onclick=()=>{if(line){line--;part=0;playLine();finishLine()}};
 skipLines.onclick=finishTalk;
-$('#close-talk').onclick=()=>inAside()?finishTalk():waitMouse();
+function closeTalk(){
+  const letterIntroduced=(chapter==='after'||chapter==='again')&&!typing&&line===script.length-1;
+  if(inAside()||letterIntroduced)return finishTalk();
+  waitMouse();
+}
+$('#close-talk').onclick=closeTalk;
 change.onclick=()=>{
   // Keep the current card until a different one is actually confirmed.
   draft=null;
@@ -520,7 +524,8 @@ async function submit(item,claim){
   try{
     me=await (claim?cards.claim(item.id,item):editing?cards.update(item):cards.create(item));
     if(!editing){
-      startChapter(notice.identify(me.id),true);
+      // Every confirmed guest hears the lead-in. Only the live poll can replace it.
+      startChapter('after',true);
       if(cards.shared){
         const progress=me.progress;
         delete me.progress;
@@ -582,7 +587,7 @@ document.addEventListener('keydown',e=>{
   else if(inPhase('talk')||inAside()){
     if(['Enter',' ','ArrowRight'].includes(e.key))dialog.click();
     else if(e.key==='ArrowLeft')back.click();
-    else if(e.key==='Escape')inAside()?finishTalk():waitMouse();
+    else if(e.key==='Escape')closeTalk();
   }else if(inPhase('game')){
     const map={Enter:'ok',Escape:'back',ArrowDown:'down',ArrowUp:'up'};
     if(page==='sms'){
