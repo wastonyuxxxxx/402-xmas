@@ -1,12 +1,33 @@
 // The shared book is authoritative. The browser keeps only the current scene,
 // one unsent attempt and its receipt, all in memory for this visit.
 function createPoll(){
-  let state=null, pending=null, bookmark=null, sequence=0, checking=null;
+  let state=null, pending=null, sequence=0, checking=null;
+  function syncProfile(fresh){
+    if(fresh.name && me && fresh.name!==me.name){
+      me.name=fresh.name;
+      notice.rename(me.name);
+      if(inPhase('talk')&&!typing&&script[line]?.[1]?.includes('{{name}}'))finishLine();
+    }
+    // Refresh only the changed rows. Never move the cursor or turn a page.
+    if(page!=='ballot'||!fresh.cards)return;
+    for(const card of fresh.cards){
+      const row=display.querySelector('[data-id="'+card.id+'"]');
+      if(!row)continue;
+      row.querySelector('.nickname').textContent=card.name;
+      if(row.currentPhoto!==card.avatar){
+        row.firstElementChild.replaceWith(avatarOf(card.avatar));
+        row.currentPhoto=card.avatar;
+      }
+    }
+  }
   const inStory=()=>['voting','ending','finished'].includes(chapter);
   const title=()=> '心里话  '+(state.completed+1)+'/'+state.total;
 
   function tell(progress,{recognized=false,tail=[],opening=true}={}){
     sequence++;
+    // Only the host can move the room past the letter. Stop even a paused
+    // SMS or its mouse interlude before the next tap at the fireplace.
+    if(!inStory())notice.dismiss();
     pending=null;
     state=progress;
     const question=topics.questions[state.next];
@@ -23,7 +44,8 @@ function createPoll(){
 
   function resetIdentity(){
     sequence++;
-    state=pending=bookmark=null;
+    state=pending=null;
+    notice.dismiss();
     cards.signOut();
     me=null;
     startChapter('intro');
@@ -31,12 +53,14 @@ function createPoll(){
   }
   async function identify(){
     sequence++;
-    state=pending=bookmark=null;
+    state=pending=null;
+    checking=null;
     draft=null;
     directoryCursor=null;
     setBusy(true);
     try{
       const result=await cards.progress();
+      syncProfile(result);
       state=result;
       display.replaceChildren();
       if(result.phase==='ready')waitMouse();
@@ -63,45 +87,29 @@ function createPoll(){
     startChapter('voting',false,topics.questions[state.next].dialog);
     waitMouse();
   }
-  function reread(){
-    if(!inStory())return;
-    bookmark={chapter,script,line,part};
-    waitPhone('notice');
-  }
-  function returnFromNotice(){
-    if(!bookmark)return false;
-    notice.finishOutro();
-    ({chapter,script,line,part}=bookmark);
-    bookmark=null;
-    waitMouse();
-    sync();
-    return true;
-  }
-
-  // Do not redraw the list during a cast, switch the card in an editor,
-  // interrupt a text message or advance the story on a delayed response.
-  const canSync=()=>me && state && !busy && !document.hidden && !bookmark &&
-    task!=='directory' && !(task==='notice' && (page==='sms'||inAside())) &&
-    !(inPhase('talk') && !inStory());
+  // A host transition can end the letter but never an edit or a vote in flight.
+  const canSync=()=>me && state && !busy && !document.hidden &&
+    task!=='directory' && !inPhase('zoom');
   function sync(){
     if(!canSync())return;
-    if(!checking)checking=refresh().finally(()=>{checking=null});
+    if(!checking){
+      const request=refresh().finally(()=>{if(checking===request)checking=null});
+      checking=request;
+    }
     return checking;
   }
   async function listen(){
-    // Someone may tap immediately after putting away the SMS, between polls.
-    // Preserve that one tap while checking for the opening, without holding
-    // up the first-night story on a slow connection.
-    if(state?.phase==='ready'&&me){
-      await Promise.race([sync(),new Promise(resolve=>setTimeout(resolve,650))]);
-    }
-    if(task==='mouse'&&inPhase('intro'))playLine();
+    // A tap immediately after opening must wait for the actual room phase.
+    const guest=me;
+    if(state?.phase==='ready'&&guest)await sync();
+    if(guest===me&&task==='mouse'&&inPhase('intro'))playLine();
   }
   async function refresh(){
     const version=sequence;
     try{
-      const fresh=await cards.progress(pending);
+      const fresh=await cards.progress(pending,page==='ballot'&&inPhase('game'));
       if(version!==sequence||!canSync())return;
+      syncProfile(fresh);
       if(pending && fresh.accepted)return acknowledge(fresh);
       if(fresh.phase===state.phase&&fresh.completed===state.completed)return;
       if(fresh.phase==='closed'&&['ending','finished'].includes(chapter)&&fresh.completed===state.completed){
@@ -144,6 +152,7 @@ function createPoll(){
       const btn=element('button',card?'row':'row abstain');
       if(card){
         btn.dataset.id=card.id;
+        btn.currentPhoto=card.avatar;
         btn.append(avatarOf(card.avatar),element('span','number',card.id),element('span','nickname',card.name));
       }else btn.append(element('span','pass-icon','…'),element('span','pass-copy',q.skip));
       btn.onclick=()=>{
@@ -203,5 +212,5 @@ function createPoll(){
       display.append(element('span','notice','还没收到保存结果。再试一次？'));
     }finally{setBusy(false)}
   }
-  return {identify,afterTalk,inStory,open,reread,returnFromNotice,sync,listen};
+  return {identify,afterTalk,inStory,open,sync,listen};
 }

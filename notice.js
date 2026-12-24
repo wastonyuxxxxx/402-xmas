@@ -149,7 +149,17 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     frame('sms','402 来信','返回',pause,'下一页',next);
     paginate();
   }
+  function dismiss(){
+    active=false;
+    if(inAside())room.aside(false);
+    scene.removeAttribute('data-reading');
+  }
+  function rename(name){
+    if(!active||person===name)return;
+    person=name;
+    paginate();
+  }
   new ResizeObserver(()=>{if(active)paginate()}).observe(display);
   document.fonts.ready.then(()=>{if(active)paginate()});
-  return {identify,open,finishOutro};
+  return {identify,open,finishOutro,dismiss,rename};
 }

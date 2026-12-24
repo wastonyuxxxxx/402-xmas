@@ -78,7 +78,7 @@ svg{fill:currentColor;display:block}
 #dialog:after{inset:3px;background:linear-gradient(#ffedb6,#ce985c 70%,#f0c380);z-index:-1}
 .inlay{inset:6px;background:#361e17;z-index:0;border:3px solid #351c10;outline:1px solid #110903}
 .inlay:before{inset:0;background:linear-gradient(110deg,#361a16 0,#251416 38%,#1d1113);border:1px solid #966038}
-#portrait{position:relative;flex-shrink:0;align-self:flex-end;height:111%;margin:0 1.5% 10px 1.8%;image-rendering:pixelated;filter:drop-shadow(0 4px #14060685)}
+#portrait{position:relative;flex-shrink:0;align-self:flex-end;height:111%;margin:0 1.5% 10px 1.8%;image-rendering:pixelated;filter:drop-shadow(0 1px #d59b5470) drop-shadow(0 4px #14060685)}
 .lines{position:relative;display:flex;flex-direction:column;gap:min(1.35vh,13px);padding-bottom:4px;text-shadow:2px 2px #0d0504}
 .name{color:#ffca73;font-size:clamp(20px,2.7vh,28px);letter-spacing:1px}
 .name:after{content:"";display:inline-block;width:9px;height:9px;background:#ffca73;vertical-align:middle;margin-left:11px;transform:translateY(-2px);clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)}
@@ -276,12 +276,8 @@ figure:before{content:'';position:absolute;top:-4%;left:30%;width:40%;height:9%;
 #list-pages:before,#list-pages:after{content:'';width:2.8cqw;height:2cqw;background:currentColor;clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%)}
 #list-pages:before{transform:rotate(180deg)}
 .unconfirmed{align-items:center;justify-content:center}
-@media(max-width:550px){
-  #choices:has(#read-again:not([hidden])){padding:0;gap:1.1vw}
-  #choices:has(#read-again:not([hidden])) button{padding:0 1.55vw;font-size:3.65vw}
-}
 </style>
-<meta name="shared" content="" data-api="https://room402-christmas-7fx2.cuppedgiraffe2.chatgpt.site" data-backup="https://lbzuahqvdzwwxqxbbohd.supabase.co/functions/v1/room402-directory"></head>
+<meta name="shared" content="402402402402402402402402402402402402" data-api="https://room402-christmas-7fx2.cuppedgiraffe2.chatgpt.site" data-backup="https://lbzuahqvdzwwxqxbbohd.supabase.co/functions/v1/room402-directory"></head>
 <body>
 <main id="scene" data-phase="intro">
   <div class="room"><canvas id="hearth" width="720" height="720"></canvas></div>
@@ -337,7 +333,7 @@ figure:before{content:'';position:absolute;top:-4%;left:30%;width:40%;height:9%;
     <button id="skip-lines" aria-label="快进" title="快进">
       <svg viewBox="0 0 16 12" aria-hidden="true" shape-rendering="crispEdges"><path d="M1 1h3v1h1v1h1v1h1v1h1v2H7v1H6v1H5v1H4v1H1V9h1V8h1V7h1V5H3V4H2V3H1zM8 1h3v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1H8V9h1V8h1V7h1V5h-1V4H9V3H8z"/></svg>
     </button>
-    <span></span><button id="read-again" hidden>重读通知</button><button id="switch-id" hidden>认错人了</button>
+    <span></span><button id="switch-id" hidden>认错人了</button>
     <button id="close-talk" aria-label="收起对白">×</button>
   </nav>
   <button id="put-down" aria-label="返回壁炉">
@@ -400,14 +396,14 @@ const story = {
     [1, "那我猜有套房。"]
   ],
   outro: [
-    [0, "你在画什么？"],
-    [1, "平安夜的观察笔记。"],
-    [0, "人还没来呢。"],
-    [1, "所以我只画了封面。"],
-    [0, "我看看。"],
-    [1, "你先别动。"],
-    [0, "怎么了？"],
-    [1, "尾巴还没画完。"]
+    [0, "你在写什么？"],
+    [1, "《平安夜观察笔记》。"],
+    [0, "他们明天才来，你观察谁啊？"],
+    [1, "你啊。"],
+    [0, "……我有什么好观察的？"],
+    [1, "「第一条，有只老鼠把壁炉边的同一个位子留给了八个人。」"],
+    [0, "这条划掉。"],
+    [1, "「第二条，它要求划掉第一条。」"]
   ],
   again: [
     [0, "我总觉得短信里漏写了一样东西。"],
@@ -421,122 +417,44 @@ const story = {
     {id:'drink',aside:'parcel',
       text:"酒的话，挑一两个你喜欢的配方，照着把基酒和要兑的饮料带来，咱们到时候慢慢调。\n还有，礼物记得包好再带来。说到这个，有句话我没好意思在群里说。\n其实我还挺想抽到你那份的。"},
     {id:'hat',
-      text:"等咱们八个到齐了，提醒我先拍张合照。要是说吃完再拍，我怕到最后手机里又只有一张锅的照片。\n你也穿点有圣诞味儿的来呀，戴顶圣诞帽、别个雪花胸针都行。要是穿了圣诞袜，拍照的时候记得提醒我把脚也拍进去。\n对了，平安夜见了面，记得再点开群里这条链接，先戳一下壁炉边那只小老鼠。我还留了点东西，想等大家到齐了再给你看。\n本来只想提醒你留小票的，怎么写了这么长。\n好啦，路上慢点。到了喊我一声，我来开门。"}
+      text:"等咱们八个到齐了，提醒我先拍张合照。要是说吃完再拍，我怕到最后手机里又只有一张锅的照片。\n要是手边刚好有顶圣诞帽什么的，也可以带来拍照玩。穿什么都行，别冻着就好。\n对了，平安夜见了面，记得再点开群里这条链接，先戳一下壁炉边那只小老鼠。我还留了点东西，想等大家到齐了再给你看。\n本来只想提醒你留小票的，怎么写了这么长。\n好啦，路上慢点。到了喊我一声，我来开门。"}
   ],
   sent:'2026.12.23'
 };
 </script>
-<script>// 80 × 80 sprite, drawn on a whole-pixel grid.
-const drawMouse = (() => {
-  const ctx = document.querySelector('#portrait').getContext('2d');
-  const chestnut = {
-    k:'#230f12', b:'#53262a', d:'#714039', m:'#a6644b', t:'#d99866',
-    l:'#f8c787', w:'#ffecb6', h:'#fff9db', p:'#f68972', q:'#d5574d',
-    r:'#b21e24', s:'#ef3e29', a:'#ff7543', g:'#ffc538'
-  };
-  const pine = {
-    ...chestnut, k:'#211827', b:'#443343', d:'#635261', m:'#897586',
-    t:'#b9a6a5', l:'#edd5b2', w:'#fff0cf', r:'#17504a', s:'#278569',
-    a:'#67c79a', frame:'#29212d'
-  };
-  let colors;
-  function rect(c,x,y,w,h){ctx.fillStyle=colors[c];ctx.fillRect(x,y,w,h)}
-  function oval(c,x,y,w,h) {
-    for(let dy=-h;dy<=h;dy++){
-      const r = Math.round(w*Math.sqrt(1-dy*dy/((h+.3)*(h+.3))));
-      rect(c,x-r,y+dy,2*r+1,1)
+<script>// Five original poses from the intro. See mouse-frames.cjs for the cutouts.
+const mousePortrait=(()=>{
+  const ctx=document.querySelector('#portrait').getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  const sheet=new Image();
+  let pose=0,timer,lastGesture=-Infinity;
+  function draw(index){
+    pose=index;
+    if(!sheet.naturalWidth)return;
+    ctx.clearRect(0,0,80,80);
+    ctx.drawImage(sheet,80*pose,0,80,80,0,0,80,80);
+  }
+  sheet.onload=()=>draw(pose);
+  sheet.src='data:image/png;base64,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';
+  function rest(who){
+    clearTimeout(timer);
+    lastGesture=-Infinity;
+    draw(who===1?0:3);
+  }
+  function speak(who){
+    // Let a paw complete its gesture instead of flipping on every glyph.
+    const now=performance.now();
+    if(now-lastGesture<790)return;
+    lastGesture=now;
+    const poses=who===1?[1,2,1,0]:[4,3];
+    function step(){
+      draw(poses.shift());
+      if(poses.length)timer=setTimeout(step,who===1?95:190);
     }
+    step();
   }
-  function shape(c,...v){
-    const ys=v.filter((_,i)=>i%2);
-    for(let y=Math.min(...ys);y<Math.max(...ys);y++){
-      let edges=[];
-      for(let i=0,j=v.length-2;i<v.length;j=i,i+=2){
-        const a=v[i+1],b=v[j+1];
-        if((a<=y&&b>y)||(a>y&&b<=y)) edges.push(Math.round(v[i]+(v[j]-v[i])*(y-a)/(b-a)))
-      }
-      edges.sort((a,b)=>a-b);
-      for(let n=0;n<edges.length;n+=2) rect(c,edges[n],y,edges[n+1]-edges[n],1)
-    }
-  }
-  function ear(x,y,r){
-    oval('k',x,y,r,r);oval('t',x,y,r-2,r-2);oval('l',x,y-2,r-3,r-4);
-    oval('d',x+1,y+1,r-4,r-4);oval('q',x+1,y+2,r-5,r-5);oval('p',x+2,y+3,r-6,r-6)
-  }
-  function knitCap(){
-    shape('k',17,36,16,26,20,16,26,10,36,8,46,11,55,19,59,28,28,40)
-    shape('r',19,33,18,26,22,17,27,12,35,10,46,14,54,21,55,27)
-    shape('s',25,30,24,19,30,13,40,13,49,17,53,22)
-    shape('a',41,13,45,14,48,19,46,19)
-    rect('a',24,21,3,7)
-    rect('w',36,15,2,10);rect('w',32,19,10,2)
-    for(const x of [33,39])for(const y of [16,22])rect('w',x,y,2,2)
-    oval('k',26,10,9,9);oval('l',26,10,7,7);oval('w',25,9,6,6)
-    rect('h',22,5,4,3)
-  }
-  function spectacles(){
-    rect('frame',31,42,8,2);rect('frame',53,41,3,2)
-    for(const [x,y,r] of [[46,44,8],[60,41,6]]){
-      for(let dy=-r;dy<=r;dy++){
-        const left=Math.round(Math.sqrt(r*r-dy*dy))
-        const inside=Math.sqrt(Math.max(0,(r-2)**2-dy*dy))
-        const band=left-Math.round(inside)+1
-        rect('frame',x-left,y+dy,band,1);rect('frame',x+left-band+1,y+dy,band,1)
-      }
-      rect('h',x+2,y-r+2,2,2)
-    }
-  }
-  return (talk=false,blink=false,other=false)=>{
-    colors=other?pine:chestnut
-    ctx.setTransform(other?-1:1,0,0,1,other?80:0,0)
-    ctx.clearRect(0,0,80,80)
-    // Scarf and coat
-    shape('k',13,80,15,72,23,63,47,58,56,65,62,80)
-    shape('m',16,80,19,72,27,65,52,65,59,80)
-    oval('l',45,76,11,7);rect('k',15,78,45,2)
-    shape('k',20,60,47,57,57,61,57,68,48,73,34,72,32,80,19,80,23,70,19,66)
-    shape('r',22,60,51,60,55,64,54,67,48,70,31,69,29,78,22,78,26,69,22,65)
-    shape('s',24,61,55,61,52,66,39,68,27,66)
-    rect('g',24,73,6,2);rect('g',41,64,4,5)
-    ear(54,33,11)
-    if(other)knitCap()
-    else{
-      shape('k',8,35,9,20,24,10,36,4,45,5,55,15,59,25,55,34,24,39,19,27)
-      shape('r',10,32,12,20,36,7,44,7,53,16,57,26,27,36,20,23)
-      shape('s',13,24,14,20,35,8,44,8,51,17,52,23,27,29,30,16)
-      shape('a',25,15,36,8,43,8,46,12,36,11);rect('a',48,15,3,4)
-      shape('r',28,28,38,16,34,25,48,22)
-      oval('k',11,34,8,8);oval('l',11,34,6,6);oval('w',10,33,5,5);rect('h',8,30,4,3)
-    }
-    // Face
-    shape('k',21,40,37,27,54,26,61,37,63,44,73,48,71,54,56,63,46,66,33,65,21,59,17,51)
-    shape('m',21,44,37,30,53,28,59,38,61,46,70,49,68,54,54,61,44,64,33,63,22,57)
-    shape('t',29,43,52,28,59,38,60,46,69,50,54,59,36,57)
-    shape('l',46,34,54,32,58,39,59,47,54,49,51,39)
-    shape('l',23,50,35,53,47,50,56,45,70,49,68,54,55,61,47,64,37,63,30,58)
-    shape('w',32,55,44,55,55,47,70,50,68,54,53,61,45,62,37,60)
-    shape('k',21,31,35,25,54,20,60,22,62,29,54,33,34,40,21,42)
-    shape('l',23,32,36,27,54,22,59,24,59,28,34,38,22,40)
-    shape('w',24,32,40,26,56,22,58,27,29,36)
-    rect('h',39,27,6,3);rect('h',45,25,6,3)
-    ear(22,44,13)
-    shape('m',32,42,36,51,29,57,22,56,29,53)
-    oval('p',40,51,5,2)
-    if(blink){rect('k',43,44,7,2);rect('k',57,41,4,2)}
-    else{
-      oval('k',46,44,3,5);oval('k',59,41,2,4)
-      rect('h',45,40,2,3);rect('h',58,38,2,2);rect('d',46,46,2,2)
-    }
-    if(other)spectacles()
-    if(talk){oval('k',55,56,4,3);oval('q',55,57,2,1)}
-    else{rect('d',52,56,5,1);rect('d',51,55,2,1);rect('d',57,55,2,1)}
-    oval('k',69,49,5,3);rect('p',67,47,4,2)
-    rect('d',56,51,1,1);rect('d',59,53,1,1)
-    shape('b',59,50,45,50,41,51,59,51);shape('b',60,52,42,54,41,56,60,53)
-    shape('b',71,52,78,53,79,55,71,53)
-  }
+  return {rest,speak};
 })();
-drawMouse();
 </script>
 <script>// One room, one interactive object. The room owns the cameras and the audio;
 // the story decides which object is active and what pressing it should do.
@@ -901,7 +819,7 @@ const room = (() => {
 <script>// The offline demo and the shared invitation never fall back to each other's data.
 const cards = (() => {
   const shared = location.protocol !== 'file:' && document.querySelector('meta[name="shared"]');
-  if(shared)shared.content=location.hash.slice(1).split(/[?&#]/,1)[0].trim();
+  if(shared&&!shared.content)shared.content=location.hash.slice(1).split(/[?&#]/,1)[0].trim();
   const directoryKey = '402.demo.v1.cards';
   const lastKey = shared ? '402.shared.v1.last' : '402.demo.v1.last';
   let session = null, pendingCreate = null, inFlight = null, generation = 0;
@@ -1080,7 +998,7 @@ const cards = (() => {
     return result;
   }
   return {list, last, signOut, portraits, shared:!!shared, receipt:token,
-    progress:attempt=>poll({op:'progress',topic:attempt?.topic,receipt:attempt?.receipt}),
+    progress:(attempt,roster=false)=>poll({op:'progress',profile:true,roster,topic:attempt?.topic,receipt:attempt?.receipt}),
     vote:attempt=>poll({op:'vote',...attempt}),
     create:input => write('create', input),
     claim:id => write('claim', id), update:input => write('update', input)};
@@ -1366,9 +1284,19 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
     frame('sms','402 来信','返回',pause,'下一页',next);
     paginate();
   }
+  function dismiss(){
+    active=false;
+    if(inAside())room.aside(false);
+    scene.removeAttribute('data-reading');
+  }
+  function rename(name){
+    if(!active||person===name)return;
+    person=name;
+    paginate();
+  }
   new ResizeObserver(()=>{if(active)paginate()}).observe(display);
   document.fonts.ready.then(()=>{if(active)paginate()});
-  return {identify,open,finishOutro};
+  return {identify,open,finishOutro,dismiss,rename};
 }
 </script>
 <script>// 第二晚。鼠蔬 0，薯熟 1。只包含来宾可见的对白和选项。
@@ -1376,14 +1304,12 @@ const topics = {
   "complete": "笔记本合上了。地上那部手机又开始跟着跳了。",
   "closed": "笔记本收好了。炉边还有位子。",
   "opening": [
-    [0, "记得怎么样了？"],
-    [1, "写满一页了。"],
-    [0, "「那个人把碗递给了那个人。」"],
-    [1, "嗯。"],
-    [0, "「那个人说谢谢。」"],
-    [1, "嗯。"],
-    [0, "哪个人说的？"],
-    [1, "……咱们从火锅开始捋吧。"]
+    [0, "你那本《平安夜观察笔记》，今晚写了什么？"],
+    [1, "「八个人都在等锅开。」"],
+    [0, "锅开了以后呢？"],
+    [1, "你递给我一双筷子，我就把笔放下了。"],
+    [0, "……那咱俩现在补吧。"],
+    [1, "行。你还记得谁带了什么菜吗？"]
   ],
   "resume": [
     [0, "刚才说到哪儿了？"],
@@ -1484,22 +1410,22 @@ const topics = {
     },
     "a05": {
       "dialog": [
-        [0, "刚才拆礼物的时候，有个人看起来特别开心。"],
-        [1, "嗯，我看到了。"],
-        [0, "你觉得是真的开心吗？"],
-        [1, "如果是，那挺好的。"],
-        [0, "如果不是呢？"],
-        [1, "那更了不起了。"]
+        [0, "刚才那个人拆开礼物，笑得眼睛都没了。"],
+        [1, "嗯，我也跟着笑了。"],
+        [0, "我当时就想，这钱花得真值。"],
+        [1, "那礼物又不是你送的。"],
+        [0, "对啊，连我都觉得值。"]
       ],
-      "heart": "刚才拆礼物的那位，要是那一下是演的，内娱有救了。",
-      "skip": "当时光看礼物了，没看脸。",
+      "heart": "内娱有救了！刚才谁拆礼物时，给送礼人的情绪价值最足？",
+      "skip": "好几个呢，选不出来。",
       "picked": [
-        [0, "拍下来了吗？"],
-        [1, "拍了。旁边送礼的那位笑得更开心。"]
+        [0, "哎，那个人几月过生日？"],
+        [1, "干吗？"],
+        [0, "下次我送。"]
       ],
       "passed": [
-        [0, "我光顾着看那张脸了。"],
-        [1, "我也是。拆出来的到底是什么？"]
+        [1, "你还记得盒子里装的什么吗？"],
+        [0, "……我一直在看那个人笑。"]
       ]
     },
     "a06": {
@@ -1568,12 +1494,33 @@ const topics = {
 <script>// The shared book is authoritative. The browser keeps only the current scene,
 // one unsent attempt and its receipt, all in memory for this visit.
 function createPoll(){
-  let state=null, pending=null, bookmark=null, sequence=0, checking=null;
+  let state=null, pending=null, sequence=0, checking=null;
+  function syncProfile(fresh){
+    if(fresh.name && me && fresh.name!==me.name){
+      me.name=fresh.name;
+      notice.rename(me.name);
+      if(inPhase('talk')&&!typing&&script[line]?.[1]?.includes('{{name}}'))finishLine();
+    }
+    // Refresh only the changed rows. Never move the cursor or turn a page.
+    if(page!=='ballot'||!fresh.cards)return;
+    for(const card of fresh.cards){
+      const row=display.querySelector('[data-id="'+card.id+'"]');
+      if(!row)continue;
+      row.querySelector('.nickname').textContent=card.name;
+      if(row.currentPhoto!==card.avatar){
+        row.firstElementChild.replaceWith(avatarOf(card.avatar));
+        row.currentPhoto=card.avatar;
+      }
+    }
+  }
   const inStory=()=>['voting','ending','finished'].includes(chapter);
   const title=()=> '心里话  '+(state.completed+1)+'/'+state.total;
 
   function tell(progress,{recognized=false,tail=[],opening=true}={}){
     sequence++;
+    // Only the host can move the room past the letter. Stop even a paused
+    // SMS or its mouse interlude before the next tap at the fireplace.
+    if(!inStory())notice.dismiss();
     pending=null;
     state=progress;
     const question=topics.questions[state.next];
@@ -1590,7 +1537,8 @@ function createPoll(){
 
   function resetIdentity(){
     sequence++;
-    state=pending=bookmark=null;
+    state=pending=null;
+    notice.dismiss();
     cards.signOut();
     me=null;
     startChapter('intro');
@@ -1598,12 +1546,14 @@ function createPoll(){
   }
   async function identify(){
     sequence++;
-    state=pending=bookmark=null;
+    state=pending=null;
+    checking=null;
     draft=null;
     directoryCursor=null;
     setBusy(true);
     try{
       const result=await cards.progress();
+      syncProfile(result);
       state=result;
       display.replaceChildren();
       if(result.phase==='ready')waitMouse();
@@ -1630,45 +1580,29 @@ function createPoll(){
     startChapter('voting',false,topics.questions[state.next].dialog);
     waitMouse();
   }
-  function reread(){
-    if(!inStory())return;
-    bookmark={chapter,script,line,part};
-    waitPhone('notice');
-  }
-  function returnFromNotice(){
-    if(!bookmark)return false;
-    notice.finishOutro();
-    ({chapter,script,line,part}=bookmark);
-    bookmark=null;
-    waitMouse();
-    sync();
-    return true;
-  }
-
-  // Do not redraw the list during a cast, switch the card in an editor,
-  // interrupt a text message or advance the story on a delayed response.
-  const canSync=()=>me && state && !busy && !document.hidden && !bookmark &&
-    task!=='directory' && !(task==='notice' && (page==='sms'||inAside())) &&
-    !(inPhase('talk') && !inStory());
+  // A host transition can end the letter but never an edit or a vote in flight.
+  const canSync=()=>me && state && !busy && !document.hidden &&
+    task!=='directory' && !inPhase('zoom');
   function sync(){
     if(!canSync())return;
-    if(!checking)checking=refresh().finally(()=>{checking=null});
+    if(!checking){
+      const request=refresh().finally(()=>{if(checking===request)checking=null});
+      checking=request;
+    }
     return checking;
   }
   async function listen(){
-    // Someone may tap immediately after putting away the SMS, between polls.
-    // Preserve that one tap while checking for the opening, without holding
-    // up the first-night story on a slow connection.
-    if(state?.phase==='ready'&&me){
-      await Promise.race([sync(),new Promise(resolve=>setTimeout(resolve,650))]);
-    }
-    if(task==='mouse'&&inPhase('intro'))playLine();
+    // A tap immediately after opening must wait for the actual room phase.
+    const guest=me;
+    if(state?.phase==='ready'&&guest)await sync();
+    if(guest===me&&task==='mouse'&&inPhase('intro'))playLine();
   }
   async function refresh(){
     const version=sequence;
     try{
-      const fresh=await cards.progress(pending);
+      const fresh=await cards.progress(pending,page==='ballot'&&inPhase('game'));
       if(version!==sequence||!canSync())return;
+      syncProfile(fresh);
       if(pending && fresh.accepted)return acknowledge(fresh);
       if(fresh.phase===state.phase&&fresh.completed===state.completed)return;
       if(fresh.phase==='closed'&&['ending','finished'].includes(chapter)&&fresh.completed===state.completed){
@@ -1711,6 +1645,7 @@ function createPoll(){
       const btn=element('button',card?'row':'row abstain');
       if(card){
         btn.dataset.id=card.id;
+        btn.currentPhoto=card.avatar;
         btn.append(avatarOf(card.avatar),element('span','number',card.id),element('span','nickname',card.name));
       }else btn.append(element('span','pass-icon','…'),element('span','pass-copy',q.skip));
       btn.onclick=()=>{
@@ -1770,7 +1705,7 @@ function createPoll(){
       display.append(element('span','notice','还没收到保存结果。再试一次？'));
     }finally{setBusy(false)}
   }
-  return {identify,afterTalk,inStory,open,reread,returnFromNotice,sync,listen};
+  return {identify,afterTalk,inStory,open,sync,listen};
 }
 </script>
 <script>const $ = selector => document.querySelector(selector);
@@ -1800,7 +1735,7 @@ pad.forEach((label,i)=>{
 // A speaker and a line belong to the room, even while the phone is raised.
 const back=$('#back-line'), change=$('#switch-id');
 const skipLines=$('#skip-lines'), fastForward=skipLines.querySelector('svg');
-let me=null, line=0, part=0, typing, blinking, presets, loadingPresets;
+let me=null, line=0, part=0, typing, presets, loadingPresets;
 let chapter='intro',script=story.intro;
 const inAside=()=>scene.hasAttribute('data-aside');
 function currentLine(){
@@ -1814,9 +1749,9 @@ function startChapter(key,justRecognized=false,lines=key==='resume'?[]:story[key
   part=line=0;
 }
 function stopText(){
-  clearTimeout(typing); clearInterval(blinking);
+  clearTimeout(typing);
   room.stopChatter();
-  typing=blinking=null;
+  typing=null;
 }
 function finishLine(){
   clearTimeout(typing); typing=null;
@@ -1825,7 +1760,7 @@ function finishLine(){
   speech.textContent=text;
   part=Array.from(text).length;
   dialog.classList.remove('typing');
-  drawMouse(false,false,!!who);
+  mousePortrait.rest(who);
 }
 function playLine(){
   stopText();
@@ -1833,7 +1768,6 @@ function playLine(){
   if(!presets && !loadingPresets)loadPictures().catch(()=>{});
   const [who,text]=currentLine(), chars=Array.from(text);
   change.hidden=!me||inAside();
-  $('#read-again').hidden=!voting.inStory()||inAside();
   const finished=chapter==='finished';
   back.hidden=finished;
   const repeat=finished?'回听结束语':chapter==='again'?'重读通知':'';
@@ -1850,17 +1784,15 @@ function playLine(){
   back.disabled=line===0;
   $('.name').textContent=story.names[who];
   dialog.classList.add('typing');
-  drawMouse(false,false,!!who);
-  // A mouth opening and one short syllable share the same character tick.
-  // Punctuation is silent and starts a new phrase.
-  let opening=true;
+  mousePortrait.rest(who);
   const tick=()=>{
     const glyph=chars[part++];
     speech.textContent=chars.slice(0,part).join('');
     const letter=/[\p{L}\p{N}]/u.test(glyph);
-    if(letter)room.chirp(who);
-    drawMouse(letter&&opening,false,!!who);
-    opening=!letter||!opening;
+    if(letter){
+      room.chirp(who);
+      mousePortrait.speak(who);
+    }
     if(part>=chars.length){
       typing=setTimeout(finishLine,letter?95:30);
     }else{
@@ -1871,10 +1803,6 @@ function playLine(){
   if(part>=chars.length)finishLine();
   else if(reduced){finishLine();if(/[\p{L}\p{N}]/u.test(text))room.chirp(who)}
   else tick();
-  if(!reduced)blinking=setInterval(()=>{
-    drawMouse(false,true,!!who);
-    setTimeout(()=>{if((inPhase('talk')||inAside())&&script[line][0]===who)drawMouse(false,false,!!who)},110);
-  },2450);
 }
 let task='mouse';
 function waitMouse(){
@@ -1892,6 +1820,7 @@ function waitPhone(next='directory'){
     else if(next==='directory'||page==='list'||page==='directory-error')directory();
     room.pickup(()=>{});
   });
+  if(task==='notice')voting.sync();
 }
 function finishTalk(){
   stopText();
@@ -1915,7 +1844,6 @@ dialog.onclick=()=>{
 };
 back.onclick=()=>{if(line){line--;part=0;playLine();finishLine()}};
 skipLines.onclick=finishTalk;
-$('#read-again').onclick=()=>voting.reread();
 $('#close-talk').onclick=()=>inAside()?finishTalk():waitMouse();
 change.onclick=()=>{
   // Keep the current card until a different one is actually confirmed.
@@ -2073,11 +2001,13 @@ function turnListPage(step){
 }
 function showList(data){
   list=data;
+  const lastId=!me&&cards.last();
+  const last=list.find(item=>item.id===lastId);
   const full=list.length>=8;
   frame('list','通讯录  '+list.length+'/8',me?'返回':'刷新',me?waitMouse:directory,'选择',()=>rows()[selected]?.click());
   if(!full){
     const add=element('button','row add');
-    add.append(element('span','plus','＋'),element('span','','新建联系人'));
+    add.append(element('span','plus','＋'),element('span','','新建我的名片'));
     add.onclick=()=>{directoryCursor=null;namePage({name:'',avatar:''})};
     display.append(add);
   }
@@ -2087,13 +2017,14 @@ function showList(data){
     btn.append(avatarOf(item.avatar),element('span','number',item.id),element('span','nickname',item.name));
     const own=me?.id===item.id;
     if(own)btn.append(element('small','','我 · 编辑'));
-    else if(!me&&cards.last()===item.id)btn.append(element('small','','上次使用'));
+    else if(item===last)btn.append(element('small','','上次使用'));
     btn.onclick=()=>{
       directoryCursor=item.id;
       if(own)namePage({...item});
       else preview(item,true);
     };
-    display.append(btn);
+    if(item===last)display.prepend(btn);
+    else display.append(btn);
   }
   if(!list.length){
     const icon=element('div','book');
@@ -2139,7 +2070,7 @@ document.addEventListener('visibilitychange',restoreConnection);
 window.addEventListener('online',restoreConnection);
 function namePage(data){
   draft=data;
-  frame('name-entry',data.id?'编辑名片  '+data.id:'新建联系人',data.id?'取消':'返回',
+  frame('name-entry',data.id?'编辑名片  '+data.id:'新建我的名片',data.id?'取消':'返回',
     ()=>showList(list),'下一步',()=>{if(draft.name.trim())gallery()});
   lcd.nameField(display,action,draft);
 }
@@ -2191,7 +2122,7 @@ upload.onchange=async()=>{
   finally{setBusy(false)}
 };
 function preview(item,claim){
-  const title=claim?'是这张吗？':'名片预览';
+  const title=claim?'这是你吗？':'名片预览';
   frame(claim?'claim':'preview',item.id?title+'  '+item.id:title,
     claim?'不是我':'返回',claim?()=>showList(list):gallery,
     claim?'是我':'保存',()=>submit(item,claim));
@@ -2293,7 +2224,6 @@ const notice=createNoticeReader({
     playLine();
   },
   putAway(){
-    if(voting.returnFromNotice())return;
     startChapter('outro');
     waitMouse();
     voting.sync();

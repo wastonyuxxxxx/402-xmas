@@ -1,7 +1,7 @@
 // The offline demo and the shared invitation never fall back to each other's data.
 const cards = (() => {
   const shared = location.protocol !== 'file:' && document.querySelector('meta[name="shared"]');
-  if(shared)shared.content=location.hash.slice(1).split(/[?&#]/,1)[0].trim();
+  if(shared&&!shared.content)shared.content=location.hash.slice(1).split(/[?&#]/,1)[0].trim();
   const directoryKey = '402.demo.v1.cards';
   const lastKey = shared ? '402.shared.v1.last' : '402.demo.v1.last';
   let session = null, pendingCreate = null, inFlight = null, generation = 0;
@@ -180,7 +180,7 @@ const cards = (() => {
     return result;
   }
   return {list, last, signOut, portraits, shared:!!shared, receipt:token,
-    progress:attempt=>poll({op:'progress',topic:attempt?.topic,receipt:attempt?.receipt}),
+    progress:(attempt,roster=false)=>poll({op:'progress',profile:true,roster,topic:attempt?.topic,receipt:attempt?.receipt}),
     vote:attempt=>poll({op:'vote',...attempt}),
     create:input => write('create', input),
     claim:id => write('claim', id), update:input => write('update', input)};

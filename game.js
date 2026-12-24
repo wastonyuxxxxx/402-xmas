@@ -25,7 +25,7 @@ pad.forEach((label,i)=>{
 // A speaker and a line belong to the room, even while the phone is raised.
 const back=$('#back-line'), change=$('#switch-id');
 const skipLines=$('#skip-lines'), fastForward=skipLines.querySelector('svg');
-let me=null, line=0, part=0, typing, blinking, presets, loadingPresets;
+let me=null, line=0, part=0, typing, presets, loadingPresets;
 let chapter='intro',script=story.intro;
 const inAside=()=>scene.hasAttribute('data-aside');
 function currentLine(){
@@ -39,9 +39,9 @@ function startChapter(key,justRecognized=false,lines=key==='resume'?[]:story[key
   part=line=0;
 }
 function stopText(){
-  clearTimeout(typing); clearInterval(blinking);
+  clearTimeout(typing);
   room.stopChatter();
-  typing=blinking=null;
+  typing=null;
 }
 function finishLine(){
   clearTimeout(typing); typing=null;
@@ -50,7 +50,7 @@ function finishLine(){
   speech.textContent=text;
   part=Array.from(text).length;
   dialog.classList.remove('typing');
-  drawMouse(false,false,!!who);
+  mousePortrait.rest(who);
 }
 function playLine(){
   stopText();
@@ -58,7 +58,6 @@ function playLine(){
   if(!presets && !loadingPresets)loadPictures().catch(()=>{});
   const [who,text]=currentLine(), chars=Array.from(text);
   change.hidden=!me||inAside();
-  $('#read-again').hidden=!voting.inStory()||inAside();
   const finished=chapter==='finished';
   back.hidden=finished;
   const repeat=finished?'回听结束语':chapter==='again'?'重读通知':'';
@@ -75,17 +74,15 @@ function playLine(){
   back.disabled=line===0;
   $('.name').textContent=story.names[who];
   dialog.classList.add('typing');
-  drawMouse(false,false,!!who);
-  // A mouth opening and one short syllable share the same character tick.
-  // Punctuation is silent and starts a new phrase.
-  let opening=true;
+  mousePortrait.rest(who);
   const tick=()=>{
     const glyph=chars[part++];
     speech.textContent=chars.slice(0,part).join('');
     const letter=/[\p{L}\p{N}]/u.test(glyph);
-    if(letter)room.chirp(who);
-    drawMouse(letter&&opening,false,!!who);
-    opening=!letter||!opening;
+    if(letter){
+      room.chirp(who);
+      mousePortrait.speak(who);
+    }
     if(part>=chars.length){
       typing=setTimeout(finishLine,letter?95:30);
     }else{
@@ -96,10 +93,6 @@ function playLine(){
   if(part>=chars.length)finishLine();
   else if(reduced){finishLine();if(/[\p{L}\p{N}]/u.test(text))room.chirp(who)}
   else tick();
-  if(!reduced)blinking=setInterval(()=>{
-    drawMouse(false,true,!!who);
-    setTimeout(()=>{if((inPhase('talk')||inAside())&&script[line][0]===who)drawMouse(false,false,!!who)},110);
-  },2450);
 }
 let task='mouse';
 function waitMouse(){
@@ -117,6 +110,7 @@ function waitPhone(next='directory'){
     else if(next==='directory'||page==='list'||page==='directory-error')directory();
     room.pickup(()=>{});
   });
+  if(task==='notice')voting.sync();
 }
 function finishTalk(){
   stopText();
@@ -140,7 +134,6 @@ dialog.onclick=()=>{
 };
 back.onclick=()=>{if(line){line--;part=0;playLine();finishLine()}};
 skipLines.onclick=finishTalk;
-$('#read-again').onclick=()=>voting.reread();
 $('#close-talk').onclick=()=>inAside()?finishTalk():waitMouse();
 change.onclick=()=>{
   // Keep the current card until a different one is actually confirmed.
@@ -298,11 +291,13 @@ function turnListPage(step){
 }
 function showList(data){
   list=data;
+  const lastId=!me&&cards.last();
+  const last=list.find(item=>item.id===lastId);
   const full=list.length>=8;
   frame('list','通讯录  '+list.length+'/8',me?'返回':'刷新',me?waitMouse:directory,'选择',()=>rows()[selected]?.click());
   if(!full){
     const add=element('button','row add');
-    add.append(element('span','plus','＋'),element('span','','新建联系人'));
+    add.append(element('span','plus','＋'),element('span','','新建我的名片'));
     add.onclick=()=>{directoryCursor=null;namePage({name:'',avatar:''})};
     display.append(add);
   }
@@ -312,13 +307,14 @@ function showList(data){
     btn.append(avatarOf(item.avatar),element('span','number',item.id),element('span','nickname',item.name));
     const own=me?.id===item.id;
     if(own)btn.append(element('small','','我 · 编辑'));
-    else if(!me&&cards.last()===item.id)btn.append(element('small','','上次使用'));
+    else if(item===last)btn.append(element('small','','上次使用'));
     btn.onclick=()=>{
       directoryCursor=item.id;
       if(own)namePage({...item});
       else preview(item,true);
     };
-    display.append(btn);
+    if(item===last)display.prepend(btn);
+    else display.append(btn);
   }
   if(!list.length){
     const icon=element('div','book');
@@ -364,7 +360,7 @@ document.addEventListener('visibilitychange',restoreConnection);
 window.addEventListener('online',restoreConnection);
 function namePage(data){
   draft=data;
-  frame('name-entry',data.id?'编辑名片  '+data.id:'新建联系人',data.id?'取消':'返回',
+  frame('name-entry',data.id?'编辑名片  '+data.id:'新建我的名片',data.id?'取消':'返回',
     ()=>showList(list),'下一步',()=>{if(draft.name.trim())gallery()});
   lcd.nameField(display,action,draft);
 }
@@ -416,7 +412,7 @@ upload.onchange=async()=>{
   finally{setBusy(false)}
 };
 function preview(item,claim){
-  const title=claim?'是这张吗？':'名片预览';
+  const title=claim?'这是你吗？':'名片预览';
   frame(claim?'claim':'preview',item.id?title+'  '+item.id:title,
     claim?'不是我':'返回',claim?()=>showList(list):gallery,
     claim?'是我':'保存',()=>submit(item,claim));
@@ -518,7 +514,6 @@ const notice=createNoticeReader({
     playLine();
   },
   putAway(){
-    if(voting.returnFromNotice())return;
     startChapter('outro');
     waitMouse();
     voting.sync();
