@@ -101,6 +101,7 @@ function createPoll(){
   async function listen(){
     // A tap immediately after opening must wait for the actual room phase.
     const guest=me;
+    if(!guest&&chapter==='intro')await Promise.race([dialogueReady,new Promise(done=>setTimeout(done,400))]);
     if(state?.phase==='ready'&&guest)await sync();
     if(guest===me&&task==='mouse'&&inPhase('intro'))playLine();
   }

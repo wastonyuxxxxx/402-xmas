@@ -4,7 +4,7 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   const caption = document.querySelector('#caption');
   const prefix = '402.notice.' + story.sent + (document.querySelector('meta[name="shared"]') ? '.shared.' : '.demo.');
   const cache = new Map();
-  const topics = story.notice;
+  let topics;
   let id, progress, person, pages=[], cursor=0, active=false;
   function saveStage(stage) {
     cache.set(id,stage);
@@ -117,6 +117,7 @@ function createNoticeReader({display, frame, pause, interrupt, putAway}) {
   }
   function open(name) {
     person=name;
+    topics=story.notice;
     progress={topic:topics[0].id,offset:0,heard:[]};
     saveStage('reading');
     active=true;

@@ -620,5 +620,11 @@ const notice=createNoticeReader({
   }
 });
 const voting=createPoll();
+const dialogueReady=dialogue.load(({first,second})=>{
+  Object.assign(story,first);
+  Object.assign(topics,second);
+  // Keep an already playing line intact, including its speaker and cursor.
+  if(chapter==='intro'&&!inPhase('talk'))script=story.intro;
+});
 waitMouse();
 warmDirectory();
