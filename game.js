@@ -550,6 +550,10 @@ function preview(item,claim){
 async function submit(item,claim){
   if(busy)return;
   const editing=!claim&&Boolean(item.id);
+  if(claim&&cards.shared){
+    frame('loading','通讯录','',()=>{},'',()=>{});
+    display.append(element('span','notice','正在确认身份…'));
+  }
   setBusy(true);
   try{
     me=await (claim?cards.claim(item.id,item):editing?cards.update(item):cards.create(item));

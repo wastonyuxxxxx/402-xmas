@@ -5,7 +5,7 @@ const cards = (() => {
   if(shared&&!shared.content&&shared.dataset.public==='402')shared.content='402'.repeat(12);
   const directoryKey = '402.demo.v1.cards';
   const lastKey = shared ? '402.shared.v1.last' : '402.demo.v1.last';
-  let session = null, pendingCreate = null, inFlight = null, generation = 0;
+  let session = null, pendingCreate = null, pendingClaim = null, inFlight = null, generation = 0;
   const failure = (code, message) => Object.assign(new Error(message), {code});
   const token = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),
     byte => byte.toString(16).padStart(2, '0')).join('');
@@ -128,12 +128,15 @@ const cards = (() => {
     const headers={'X-Room-Key':room};
     if(key)headers.Authorization='Bearer '+key;
     if(body)headers['Content-Type']='application/json';
-    // The public guest book needs no custom header or CORS preflight on GET.
-    // Keep credentials on authenticated calls and out of request URLs.
+    // The public Pages client sends its session in the HTTPS body, never
+    // in a URL. This avoids preflight on the direct route as well as the relay.
     const simple=!body&&publicBook;
+    const mobile=body&&publicBook&&shared.dataset.api&&shared.dataset.backup;
     const entry=!body&&!pictures;
     const query=simple?'?room=402'+(art?'&art='+art:entry?'&entry=1':''):entry?'?entry=1':'';
-    const routes=[{url:shared.dataset.api+path+query,method:body?'POST':'GET',
+    const routes=[mobile?{url:shared.dataset.api+path+'?room=402',method:'POST',
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,session:key})}:
+      {url:shared.dataset.api+path+query,method:body?'POST':'GET',
       headers:simple?{}:headers,body:body?JSON.stringify(body):undefined}];
     const backup=shared.dataset.backup;
     if(backup && shared.dataset.api)routes.push({url:backup,method:'POST',
@@ -157,6 +160,7 @@ const cards = (() => {
           }
           if(body?.op==='progress'&&(!['ready','open','closed'].includes(result?.phase)||
              (body.roster&&!validList(result.cards))))return null;
+          if(body?.op==='claim'&&(!validList([result])||result.id!==body.id))return null;
           if(pictures){
             const ids=art.startsWith('p')?[art]:Array.from({length:8},(_,i)=>'p'+(i+1));
             const compact=art==='lcd1'&&ids.every(id=>/^[A-Za-z0-9+/]{3840}$/.test(result?.lcd?.[id]));
@@ -166,6 +170,7 @@ const cards = (() => {
         }
         // A structured refusal (full room, bad invite or invalid input)
         // must be shown as-is. Only retry transient/transport failures.
+        if(mobile&&!slot&&response.status===403&&result.code==='ROOM')return null;
         if(response.status<500 && result.message && result.code!=='RELAY'){
           return {error:failure(result.code||'SERVER',result.message)};
         }
@@ -179,11 +184,12 @@ const cards = (() => {
       packet=await firstRead(send,first,routes.length,pictures);
     }else{
       // Never race a mutation. For a vote we still check its receipt first.
-      const attempts=onlyRoute!==null||body.op==='vote'?1:2;
+      const claim=body.op==='claim'&&routes.length===2;
+      const attempts=onlyRoute!==null||body.op==='vote'?1:claim?3:2;
       for(let i=0;i<attempts&&!packet;i++){
-        if(i&&routes.length===1)await pause(350);
-        const quickClaim=body?.op==='claim'&&routes.length===2&&!i;
-        packet=await send((first+i)%routes.length,new AbortController(),i||onlyRoute!==null?11500:quickClaim?4800:9000);
+        if(i&&(routes.length===1||i===2))await pause(350);
+        const deadline=claim?[4500,5500,6500][i]:i||onlyRoute!==null?11500:9000;
+        packet=await send((first+i)%routes.length,new AbortController(),deadline);
       }
     }
     if(packet){
@@ -201,6 +207,7 @@ const cards = (() => {
       return request(body,key,path,other);
     }
     throw failure('NETWORK',pictures?'头像暂时读不到，请重试。':
+      body?.op==='claim'?'还没确认身份，点重试继续。':
       body?'还没收到保存结果，请重试。':timedOut?'读取通讯录超时，点重试。':'暂时连不上通讯录，请重试。');
   }
   let reading=null;
@@ -236,7 +243,12 @@ const cards = (() => {
       let key = null, card;
       if (shared) {
         if (op === 'create') key = pendingCreate ??= token();
-        if (op === 'claim') key = token();
+        if (op === 'claim') {
+          // A late successful response and a manual retry must refer to
+          // the same claim. Re-selecting a different identity starts anew.
+          if(pendingClaim?.id!==input)pendingClaim={id:input,key:token()};
+          key=pendingClaim.key;
+        }
         if (op === 'update') {
           key = session.key;
           // An edit whose response was lost must replay the same revision.
@@ -269,7 +281,7 @@ const cards = (() => {
       if (op === 'update') {
         session.pending = null;
       } else {
-        pendingCreate = null;
+        pendingCreate = pendingClaim = null;
         const previous = session?.key;
         session = {id:card.id, key, revision:0};
         if (shared && previous && previous !== key) request({op:'signOut'}, previous).catch(() => {});
@@ -284,7 +296,7 @@ const cards = (() => {
   async function signOut() {
     const key = session?.key;
     generation++;
-    session = pendingCreate = inFlight = null;
+    session = pendingCreate = pendingClaim = inFlight = null;
     if (shared && key) await request({op:'signOut'}, key).catch(() => {});
   }
   const artKey='402.lcd.20261224.v1';
