@@ -364,14 +364,36 @@ function showList(data,stale=false){
 // Local hints let the user browse immediately. Only a live response can
 // confirm a card, create a new identity or advance the room's phase.
 let earlyBook=null,openingBook=false,reconnect,attempt=0,showingCache=false;
+let entryTimer,warming=false;
+function startEntry(){
+  if(!cards.shared)return waitMouse();
+  room.begin();
+  if(cards.recent()&&cards.entryPhase())waitPhone();
+  // If both routes stall, make the phone usable without waiting for a timeout.
+  entryTimer=setTimeout(()=>{
+    if(!page&&!me&&inPhase('intro')&&$('#pickup').hidden)waitPhone();
+  },1300);
+  warmDirectory();
+}
 function warmDirectory(){
-  if(!cards.shared||me||page||document.hidden||earlyBook)return;
+  if(!cards.shared||me||page||document.hidden||warming)return;
+  if(earlyBook&&(cards.entryPhase()!=='ready'||task==='directory'))return;
+  warming=true;
   cards.list().then(data=>{
     if(page||me)return;
+    clearTimeout(entryTimer);
     earlyBook={data,time:Date.now()};
+    const started=['open','closed'].includes(cards.entryPhase());
+    if(started&&task!=='directory'){
+      // Also handle a host opening voting while the guest is still by the fire.
+      waitPhone();
+    }else if(inPhase('intro')&&$('#pickup').hidden)waitMouse();
     if(inPhase('talk')||task==='directory')loadPictures().catch(()=>{});
-  }).catch(()=>{}); // Opening the handset starts a new attempt if this failed.
+  }).catch(()=>{
+    if(!page&&!me&&inPhase('intro')&&$('#pickup').hidden)waitPhone();
+  }).finally(()=>{warming=false});
 }
+setInterval(warmDirectory,4000);
 async function directory(){
   if(openingBook)return;
   clearTimeout(reconnect);
@@ -532,13 +554,12 @@ async function submit(item,claim){
   try{
     me=await (claim?cards.claim(item.id,item):editing?cards.update(item):cards.create(item));
     if(!editing){
-      // Every confirmed guest hears the lead-in. Only the live poll can replace it.
-      startChapter('after',true);
       if(cards.shared){
         const progress=me.progress;
         delete me.progress;
         return await voting.identify(progress);
       }
+      startChapter('after',true);
     }
     draft=null; directoryCursor=null;
     display.replaceChildren();
@@ -635,5 +656,4 @@ const dialogueReady=dialogue.load(({first,second})=>{
   // Keep an already playing line intact, including its speaker and cursor.
   if(chapter==='intro'&&!inPhase('talk'))script=story.intro;
 });
-waitMouse();
-warmDirectory();
+startEntry();

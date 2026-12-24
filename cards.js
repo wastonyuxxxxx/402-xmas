@@ -24,7 +24,10 @@ const cards = (() => {
     try{
       const saved=JSON.parse(localStorage.getItem(cacheKey));
       const age=Date.now()-saved?.at;
-      if(age>=0&&age<ttl&&validList(saved.rows))return saved.rows;
+      if(age>=0&&age<ttl&&validList(saved.rows)){
+        if(!entryPhase&&['open','closed'].includes(saved.phase))entryPhase=saved.phase;
+        return saved.rows;
+      }
     }catch{}
     forgetBook();
     return null;
@@ -33,7 +36,7 @@ const cards = (() => {
   function remember(rows){
     if(!publicBook||!validList(rows))return;
     if(!rows.length)return forgetBook();
-    try{localStorage.setItem(cacheKey,JSON.stringify({at:Date.now(),
+    try{localStorage.setItem(cacheKey,JSON.stringify({at:Date.now(),phase:entryPhase,
       rows:rows.map(({id,name,avatar})=>({id,name,avatar}))}))}catch{}
   }
 
@@ -84,7 +87,7 @@ const cards = (() => {
   }
   // Never change clients, claim tokens or edit revisions on a network retry.
   // A response may be lost after the server has already committed the write.
-  let preferredRoute=0;
+  let preferredRoute=0,entryPhase=null;
   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   // A slow connection can still finish. Start the other read without
   // cancelling the original. Stop the losing fetches only after valid JSON.
@@ -104,7 +107,7 @@ const cards = (() => {
         clearTimeout(timer);
         const slot=slots[next++],controller=new AbortController();
         controllers.add(controller);
-        if(next<slots.length)timer=setTimeout(start,next===1&&count===2?(pictures?3800:1400):5100);
+        if(next<slots.length)timer=setTimeout(start,next===1&&count===2?(pictures?2200:550):5100);
         send(slot,controller,pictures?26000:next===1?15500:10500).then(packet=>{
           controllers.delete(controller);
           if(finished)return;
@@ -128,13 +131,14 @@ const cards = (() => {
     // The public guest book needs no custom header or CORS preflight on GET.
     // Keep credentials on authenticated calls and out of request URLs.
     const simple=!body&&publicBook;
-    const query=simple?'?room=402'+(art?'&art='+art:''):'';
+    const entry=!body&&!pictures;
+    const query=simple?'?room=402'+(art?'&art='+art:entry?'&entry=1':''):entry?'?entry=1':'';
     const routes=[{url:shared.dataset.api+path+query,method:body?'POST':'GET',
       headers:simple?{}:headers,body:body?JSON.stringify(body):undefined}];
     const backup=shared.dataset.backup;
     if(backup && shared.dataset.api)routes.push({url:backup,method:'POST',
       headers:{'Content-Type':'text/plain;charset=UTF-8'},
-      body:JSON.stringify({room,token:key,body,pictures,art:publicBook&&pictures?art:undefined})});
+      body:JSON.stringify({room,token:key,body,pictures,entry:entry||undefined,art:publicBook&&pictures?art:undefined})});
     const first=onlyRoute??preferredRoute;
     let timedOut=false;
     async function send(slot,ctl,deadline){
@@ -145,7 +149,14 @@ const cards = (() => {
           redirect:'error',signal:ctl.signal});
         const result=await response.json();
         if(response.ok || (body?.op==='vote' && response.status===409 && result.code==='STALE')){
-          if(!body&&!pictures&&!validList(result))return null;
+          if(entry){
+            // Accept the old array during a rolling deployment, but do not
+            // let a malformed packet cancel the other route.
+            if(Array.isArray(result))return validList(result)?{slot,result}:null;
+            if(!validList(result?.cards)||!['ready','open','closed','cleared'].includes(result.phase))return null;
+          }
+          if(body?.op==='progress'&&(!['ready','open','closed'].includes(result?.phase)||
+             (body.roster&&!validList(result.cards))))return null;
           if(pictures){
             const ids=art.startsWith('p')?[art]:Array.from({length:8},(_,i)=>'p'+(i+1));
             const compact=art==='lcd1'&&ids.every(id=>/^[A-Za-z0-9+/]{3840}$/.test(result?.lcd?.[id]));
@@ -171,7 +182,8 @@ const cards = (() => {
       const attempts=onlyRoute!==null||body.op==='vote'?1:2;
       for(let i=0;i<attempts&&!packet;i++){
         if(i&&routes.length===1)await pause(350);
-        packet=await send((first+i)%routes.length,new AbortController(),i||onlyRoute!==null?11500:9000);
+        const quickClaim=body?.op==='claim'&&routes.length===2&&!i;
+        packet=await send((first+i)%routes.length,new AbortController(),i||onlyRoute!==null?11500:quickClaim?4800:9000);
       }
     }
     if(packet){
@@ -195,8 +207,12 @@ const cards = (() => {
   function list() {
     if(!shared)return Promise.resolve().then(demoList);
     if(!reading){
-      const current=request().then(data=>{
-        if(reading===current)remember(data);
+      const current=request().then(result=>{
+        const data=Array.isArray(result)?result:result.cards;
+        if(reading===current){
+          if(result.phase)entryPhase=result.phase;
+          remember(data);
+        }
         return data;
       }).catch(error=>{
         if(error.code==='ROOM'||error.code==='DENIED')forgetBook();
@@ -298,6 +314,7 @@ const cards = (() => {
     return result;
   }
   return {list, recent, forgetBook, last, signOut, portraits, saveLCD, shared:!!shared, receipt:token,
+    entryPhase:()=>entryPhase,
     progress:(attempt,roster=false)=>poll({op:'progress',profile:true,roster,topic:attempt?.topic,receipt:attempt?.receipt}),
     vote:attempt=>poll({op:'vote',...attempt}),
     create:input => write('create', input),

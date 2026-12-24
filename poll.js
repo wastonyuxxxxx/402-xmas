@@ -27,9 +27,9 @@ function createPoll(){
     }
   }
   const inStory=()=>['voting','waiting','ending','finished'].includes(chapter);
-  const title=()=> '心里话  '+(state.completed+1)+'/'+state.total;
+  const title=()=> '投票  '+(state.completed+1)+'/'+state.total;
 
-  function tell(progress,{recognized=false,tail=[],opening=true}={}){
+  function tell(progress,{tail=[],opening=true}={}){
     sequence++;
     // Only the host can move the room past the letter. Stop even a paused
     // SMS or its mouse interlude before the next tap at the fireplace.
@@ -39,12 +39,12 @@ function createPoll(){
     const question=topics.questions[state.next];
     if(question){
       const lead=opening ? (state.completed?topics.resume:topics.opening) : [];
-      startChapter('voting',recognized,[...tail,...lead,...question.dialog]);
+      startChapter('voting',false,[...tail,...lead,...question.dialog]);
     }else if(state.phase==='open'&&state.total<Object.keys(topics.questions).length){
-      startChapter('waiting',recognized,[...tail,[0,state.total?'这一轮都记好了，等下一轮吧。':'暂时没有开放的奖项，等会儿再来吧。']]);
+      startChapter('waiting',false,[...tail,[0,state.total?'这一轮都记好了，等下一轮吧。':'暂时没有开放的奖项，等会儿再来吧。']]);
     }else{
       const end=state.completed===state.total?topics.closing:topics.early;
-      startChapter('ending',recognized,[...tail,...end]);
+      startChapter('ending',false,[...tail,...end]);
     }
     display.replaceChildren();
     waitMouse();
@@ -57,7 +57,7 @@ function createPoll(){
     cards.signOut();
     me=null;
     startChapter('intro');
-    waitMouse();
+    waitPhone();
   }
   async function identify(confirmed){
     sequence++;
@@ -71,8 +71,13 @@ function createPoll(){
       syncProfile(result);
       state=result;
       display.replaceChildren();
-      if(result.phase==='ready')waitMouse();
-      else tell(result,{recognized:true});
+      if(result.phase==='ready'){
+        startChapter('after',true);
+        waitMouse();
+      }else{
+        tell(result);
+        playLine();
+      }
     }catch(e){
       frame('error','通讯录','返回',resetIdentity,'重试',identify);
       display.append(element('span','notice',e.code==='AUTH'?e.message:'暂时连不上通讯录，稍后再试。'));
@@ -193,12 +198,13 @@ function createPoll(){
     action.disabled=true;
     display.append(element('span','notice','正在读取…'));
     try{
-      const [fresh,list]=await Promise.all([cards.progress(),cards.list()]);
+      // Read the active question and eligible guests in one database snapshot.
+      const fresh=await cards.progress(null,true);
       if(version!==sequence)return;
       if(fresh.next!==state.next)return tell(fresh);
       state=fresh;
-      if(!list.some(card=>card.id===me.id))throw Error('名片没有读全。');
-      render(list);
+      if(!fresh.cards.some(card=>card.id===me.id))throw Error('名片没有读全。');
+      render(fresh.cards);
     }catch(e){
       if(version!==sequence)return;
       if(e.code==='AUTH')return resetIdentity();

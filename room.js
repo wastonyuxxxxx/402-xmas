@@ -362,5 +362,7 @@ const room = (() => {
       animateFire();
     }
   });
-  return {wait, talk, aside, pickup, beep, chirp, stopChatter, toggleSound};
+  // Play the room immediately while the directory selects the first target.
+  function begin(){playView();syncAudio()}
+  return {begin,wait, talk, aside, pickup, beep, chirp, stopChatter, toggleSound};
 })();
