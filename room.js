@@ -37,32 +37,103 @@ const room = (() => {
 
   // Request playback on entry. If autoplay is denied, retry on a real
   // gesture without overriding the user's mute or seeking the soundtrack.
-  let enabled = true, audio, output;
+  let enabled = true, blocked = false, attempt = 0, audio, output;
+  // One compact WAV, four recorded syllables per mouse. Fetch before the
+  // first tap but only create the Web Audio context in a user gesture.
+  const chatterData = fetch('assets/chatter.wav')
+    .then(res => res.ok ? res.arrayBuffer() : null).catch(() => null);
+  let syllables, speaking, voiceToken = 0;
+  function splitChatter(buffer) {
+    const size = Math.floor(buffer.length / 8);
+    const pcm = buffer.getChannelData(0);
+    return Array.from({length:8}, (_,i) => {
+      const clip = audio.createBuffer(1,size,buffer.sampleRate);
+      clip.getChannelData(0).set(pcm.subarray(i*size,(i+1)*size));
+      return clip;
+    });
+  }
+  function stopChatter() {
+    voiceToken++;
+    if (!speaking) return;
+    const now = audio.currentTime;
+    speaking.gain.gain.setTargetAtTime(0,now,.002);
+    speaking.source.stop(now+.009);
+    speaking = null;
+  }
+  function chirp(who) {
+    if (!enabled || !syllables || document.hidden) return;
+    stopChatter();
+    const token = voiceToken, start = performance.now();
+    syllables.then(clips => {
+      if (!clips || token !== voiceToken || performance.now()-start > 100 ||
+          !enabled || document.hidden || (scene.dataset.phase !== 'talk' && !scene.hasAttribute('data-aside'))) return;
+      const source = audio.createBufferSource(), gain = audio.createGain();
+      source.buffer = clips[who*4 + Math.floor(Math.random()*4)];
+      gain.gain.value = (who ? .48 : .54) * (.88 + Math.random()*.12);
+      source.connect(gain).connect(output);
+      speaking = {source,gain};
+      source.onended = () => {
+        if (speaking?.source === source) speaking = null;
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start();
+    });
+  }
+  const wantsMusic = () => enabled && scene.dataset.phase === 'intro' && !document.hidden;
+  function showSound() {
+    // A browser refusal is different from a deliberate mute. In dialogue
+    // the same switch controls the mouse's voice while music is paused.
+    const waiting = enabled && blocked && scene.dataset.phase === 'intro';
+    const on = enabled && !waiting;
+    byId('sound-tip').hidden = !waiting;
+    soundButton.classList.toggle('waiting', waiting);
+    soundButton.setAttribute('aria-pressed', String(on));
+    soundButton.title = on ? '关闭声音' : '开启声音';
+    soundButton.setAttribute('aria-label', soundButton.title);
+  }
   function syncAudio() {
     ring.muted = !enabled;
     ring.volume = .46;
     if (output) output.gain.value = enabled ? 1 : 0;
-    soundButton.setAttribute('aria-pressed', String(enabled));
-    soundButton.title = enabled ? '关闭声音' : '开启声音';
-    soundButton.setAttribute('aria-label', soundButton.title);
-    if (scene.dataset.phase !== 'intro' || document.hidden || !enabled) ring.pause();
-    else if (ring.paused) ring.play().catch(() => {});
+    if (!wantsMusic()) {
+      attempt++;
+      ring.pause();
+    } else if (ring.paused) {
+      const current = ++attempt;
+      ring.play()?.catch(error => {
+        if (current !== attempt || !wantsMusic() || !ring.paused) return;
+        if (error.name === 'NotAllowedError') {
+          blocked = true;
+          showSound();
+        }
+      });
+    }
+    showSound();
   }
+  ring.addEventListener('playing', () => {
+    if (!wantsMusic()) { ring.pause(); return; }
+    blocked = false;
+    showSound();
+  });
   function unlock() {
     if (!enabled) return;
-    if (ring.paused && inRoom()) syncAudio();
+    if (ring.paused && wantsMusic()) syncAudio();
     const Context = window.AudioContext || window.webkitAudioContext;
     if (Context && !audio) {
       audio = new Context();
       output = audio.createGain();
       output.connect(audio.destination);
+      syllables = chatterData.then(bytes => bytes ? audio.decodeAudioData(bytes) : null)
+        .then(buffer => buffer && splitChatter(buffer)).catch(() => null);
     }
     if (audio?.state === 'suspended') audio.resume().catch(() => {});
   }
   function toggleSound() {
-    enabled = !enabled;
-    if (enabled) unlock();
+    if (!(blocked && wantsMusic())) enabled = !enabled;
+    if (!enabled) stopChatter();
     syncAudio();
+    if (enabled) unlock();
   }
   function beep(frequency=880, length=.055, delay=0, level=.032) {
     if (!enabled || !audio) return;
@@ -139,7 +210,7 @@ const room = (() => {
   scene.addEventListener('click', event => {
     if (!event.detail) return;
     lastTap = {x:event.clientX, y:event.clientY, at:performance.now()};
-    if (!shield || (event.target !== background && event.target !== target)) return;
+    if (!shield || (event.target !== background && event.target !== target && !handset.contains(event.target))) return;
     if (lastTap.at - shield.at < 320 && Math.hypot(lastTap.x - shield.x, lastTap.y - shield.y) < 28) {
       shield = lastTap;
       event.stopPropagation();
@@ -180,6 +251,13 @@ const room = (() => {
     target.hidden = true;
     syncAudio();
   }
+  function aside(visible) {
+    // This conversation stays on top of the same SMS. Do not replay a
+    // pickup, restart the music or change the camera to show it.
+    scene.toggleAttribute('data-aside',visible);
+    handset.inert=visible;
+    if(!visible)shield=lastTap;
+  }
   function pickup(onReady) {
     if (scene.dataset.phase !== 'intro' || target.dataset.target !== 'phone') return;
     videos[shot].pause();
@@ -207,6 +285,7 @@ const room = (() => {
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      stopChatter();
       videos[shot].pause();
       ring.pause();
       stopFire();
@@ -218,5 +297,5 @@ const room = (() => {
       animateFire();
     }
   });
-  return {wait, talk, pickup, beep, toggleSound};
+  return {wait, talk, aside, pickup, beep, chirp, stopChatter, toggleSound};
 })();

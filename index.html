@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <title>402 · 平安夜来信</title>
-  <link rel="stylesheet" href="style.css?v=9d4b6e5140">
-<meta name="shared" content="" data-api="https://room402-christmas-7fx2.cuppedgiraffe2.chatgpt.site"></head>
+  <link rel="stylesheet" href="style.css?v=520a8c3ee8">
+<meta name="shared" content="" data-api="https://room402-christmas-7fx2.cuppedgiraffe2.chatgpt.site" data-backup="https://lbzuahqvdzwwxqxbbohd.supabase.co/functions/v1/room402-directory"></head>
 <body>
 <main id="scene" data-phase="intro">
   <div class="room"><canvas id="hearth" width="720" height="720"></canvas></div>
@@ -31,7 +31,7 @@
         <svg viewBox="0 0 24 12" aria-label="电量"><path fill-rule="evenodd" d="M1 1h20v3h2v4h-2v3H1zm2 2v6h16V3zm1 1h4v4H4zm5 0h4v4H9zm5 0h4v4h-4z"/></svg>
       </div>
       <div id="display" aria-live="polite"></div>
-      <div id="soft"><button id="cancel"></button><button id="upload-btn" hidden>上传照片</button><button id="action"></button></div>
+      <div id="soft"><button id="cancel"></button><button id="upload-btn" hidden>上传照片</button><span id="sms-pages" hidden></span><span id="list-pages" hidden></span><button id="action"></button></div>
       <input type="file" accept="image/*" hidden id="upload">
     </div>
     <div id="keys">
@@ -44,12 +44,26 @@
   <button id="dialog" aria-label="继续对话">
     <span class="inlay"></span>
     <canvas id="portrait" width="80" height="80" aria-hidden="true"></canvas>
+    <svg id="notebook" viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges">
+      <path fill="#180f10" d="M5 3h2V1h20v2h2v25h-2v2H6v-2H4V4h1z"/>
+      <path fill="#c88047" d="M6 23h21v5H6z"/><path fill="#ffebb6" d="M8 24h18v3H8z"/>
+      <path fill="#743527" d="M6 4h21v19H6z"/><path fill="#b6322b" d="M10 3h16v18H10z"/>
+      <path fill="#e06442" d="M10 3h1v18h-1zM11 3h15v1H11z"/>
+      <path fill="#facc6c" d="M6 6h3v2H6zm0 12h3v2H6zm10-11h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/>
+      <path fill="#fff0b1" d="M17 8h1v7h-1zm-3 3h7v1h-7z"/>
+      <path fill="#3c906d" d="M19 25h5v6h-1v-1h-1v-1h-1v1h-1v1h-1z"/>
+    </svg>
     <span class="lines"><span class="name">小老鼠</span><span id="speech"></span></span>
     <span class="next"></span>
   </button>
   <nav id="choices" aria-label="对白操作">
-    <button id="back-line">回看</button><button id="skip-lines">快进</button>
-    <span></span><button id="my-card" hidden>我的名片</button><button id="switch-id" hidden>切换身份</button>
+    <button id="back-line" aria-label="回看" title="回看">
+      <svg viewBox="0 0 16 12" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 1h2v2H7v1H6v1h9v2H6v1h1v1h1v2H6v-1H5V9H4V8H3V7H2V5h1V4h1V3h1V2h1z"/></svg>
+    </button>
+    <button id="skip-lines" aria-label="快进" title="快进">
+      <svg viewBox="0 0 16 12" aria-hidden="true" shape-rendering="crispEdges"><path d="M1 1h3v1h1v1h1v1h1v1h1v2H7v1H6v1H5v1H4v1H1V9h1V8h1V7h1V5H3V4H2V3H1zM8 1h3v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1H8V9h1V8h1V7h1V5h-1V4H9V3H8z"/></svg>
+    </button>
+    <span></span><button id="read-again" hidden>重读通知</button><button id="switch-id" hidden>认错人了</button>
     <button id="close-talk" aria-label="收起对白">×</button>
   </nav>
   <button id="put-down" aria-label="返回壁炉">
@@ -59,6 +73,7 @@
   </button>
   <div class="tools">
     <button id="sound" aria-label="关闭声音" title="关闭声音" aria-pressed="true">
+      <span id="sound-tip" hidden aria-hidden="true">点按开声</span>
       <svg viewBox="0 0 20 20">
         <path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1z"/>
         <path class="on" d="M12 7h2v6h-2zm3-3h2v2h2v8h-2v2h-2v-2h1V6h-1z"/>
@@ -66,11 +81,22 @@
       </svg>
     </button>
   </div>
+  <dialog id="print" aria-label="彩色照片">
+    <form method="dialog"><button id="dismiss" aria-label="收起照片">×</button></form>
+    <figure>
+      <img id="original" alt="彩色照片">
+      <figcaption><span>402　✦　平安夜</span><span id="number"></span></figcaption>
+    </figure>
+  </dialog>
 </main>
-<script src="story.js?v=3174e2f45c"></script>
+<script src="story.js?v=37904eec1c"></script>
 <script src="portrait.js?v=4c5a6dbb46"></script>
-<script src="room.js?v=965ba37e6a"></script>
-<script src="cards.js?v=a08b0df412"></script>
-<script src="game.js?v=af5f004980"></script>
+<script src="room.js?v=c9fefc0b42"></script>
+<script src="cards.js?v=83e4878adb"></script>
+<script src="lcd.js?v=12edc0e98e"></script>
+<script src="notice.js?v=b678a3a92c"></script>
+<script src="topics.js?v=2be81d0ac0"></script>
+<script src="poll.js?v=759ea0cf00"></script>
+<script src="game.js?v=a7b4fa7857"></script>
 </body>
 </html>

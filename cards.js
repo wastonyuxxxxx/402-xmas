@@ -15,6 +15,7 @@ const cards = (() => {
   function profile(input) {
     const name = typeof input?.name === 'string' ? input.name.trim() : '';
     if (!name) throw failure('NAME', '请输入昵称。');
+    if (lcd.splitName(name).length>lcd.nameLimit) throw failure('NAME', '昵称最多 10 个字。');
     if (!validAvatar(input.avatar)) throw failure('AVATAR', '请选择头像。');
     return {name, avatar:input.avatar};
   }
@@ -60,7 +61,7 @@ const cards = (() => {
   // A response may be lost after the server has already committed the write.
   let preferredRoute=0;
   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  async function request(body,key,path='/api/cards'){
+  async function request(body,key,path='/api/cards',onlyRoute=null){
     const room=shared.content;
     if(!room)throw failure('ROOM','邀请链接不完整，请打开群里的原链接。');
     const pictures=path==='/api/portraits';
@@ -73,19 +74,21 @@ const cards = (() => {
     if(backup && shared.dataset.api)routes.push({url:backup,method:'POST',
       headers:{'Content-Type':'text/plain;charset=UTF-8'},
       body:JSON.stringify({room,token:key,body,pictures})});
-    const first=preferredRoute;
+    const first=onlyRoute??preferredRoute;
     let timedOut=false;
-    for(let attempt=0;attempt<2;attempt++){
+    const attempts=onlyRoute!==null||body?.op==='vote'?1:2;
+    for(let attempt=0;attempt<attempts;attempt++){
       const slot=(first+attempt)%routes.length;
       const {url,...options}=routes[slot];
       const ctl=new AbortController();
-      const deadline=pictures?(attempt?29000:10000):(attempt?11500:4500);
+      const rescue=attempt>0||onlyRoute!==null;
+      const deadline=pictures?(rescue||slot?29000:10000):(rescue?11500:4500);
       const timeout=setTimeout(()=>ctl.abort(),deadline);
       try{
         const response=await fetch(url,{...options,cache:'no-store',credentials:'omit',
           redirect:'error',signal:ctl.signal});
         const result=await response.json();
-        if(response.ok){
+        if(response.ok || (body?.op==='vote' && response.status===409 && result.code==='STALE')){
           preferredRoute=slot;
           return result;
         }
@@ -98,9 +101,17 @@ const cards = (() => {
         if(typeof error.code==='string')throw error;
         timedOut ||= ctl.signal.aborted;
       }finally{clearTimeout(timeout)}
-      if(!attempt && routes.length===1)await pause(350);
+      if(attempt+1<attempts && routes.length===1)await pause(350);
     }
     if(!navigator.onLine)throw failure('OFFLINE','手机已离线，请联网后重试。');
+    if(body?.op==='vote' && routes.length===2 && onlyRoute===null){
+      // A timeout may follow a successful write. Check its receipt on the
+      // other route before replaying the exact same attempt, at most once.
+      const other=1-first;
+      const state=await request({op:'progress',topic:body.topic,receipt:body.receipt},key,path,other);
+      if(state.accepted || state.next!==body.topic || state.phase!=='open')return state;
+      return request(body,key,path,other);
+    }
     throw failure('NETWORK',pictures?'头像暂时读不到，请重试。':
       body?'还没收到保存结果，请重试。':timedOut?'读取通讯录超时，点重试。':'暂时连不上通讯录，请重试。');
   }
@@ -110,7 +121,7 @@ const cards = (() => {
   async function write(op, input) {
     if (inFlight) throw failure('BUSY', '正在保存，请稍候。');
     if (op === 'claim' && !validId(input)) throw failure('ID', '请选择通讯录中的名片。');
-    if (op === 'update' && !session) throw failure('AUTH', '请先认领名片。');
+    if (op === 'update' && (!session || input?.id !== session.id)) throw failure('AUTH', '请先认领名片。');
     const data = op === 'claim' ? {id:input} : profile(input);
     if (op === 'update') data.id = session.id;
     const turn = generation;
@@ -138,7 +149,9 @@ const cards = (() => {
         session.pending = null;
       } else {
         pendingCreate = null;
+        const previous = session?.key;
         session = {id:card.id, key, revision:0};
+        if (shared && previous && previous !== key) request({op:'signOut'}, previous).catch(() => {});
         // Saving an optional device hint must not turn a successful create into a retry.
         try { localStorage.setItem(lastKey, card.id); } catch {}
       }
@@ -158,6 +171,17 @@ const cards = (() => {
     if (shared) return request(null, null, '/api/portraits');
     throw failure('BUILD', '请用打包后的邀请函打开。');
   }
-  return {list, last, signOut, portraits, create:input => write('create', input),
+  async function poll(body){
+    if(!session?.key)throw failure('AUTH','当前名片已切换，请重新确认身份。');
+    const active=session;
+    const result=await request(body,active.key);
+    if(active!==session)throw failure('AUTH','当前名片已切换，请重新确认身份。');
+    if(!['ready','open','closed'].includes(result.phase))throw failure('NETWORK','还没收到保存结果。再试一次？');
+    return result;
+  }
+  return {list, last, signOut, portraits, shared:!!shared, receipt:token,
+    progress:attempt=>poll({op:'progress',topic:attempt?.topic,receipt:attempt?.receipt}),
+    vote:attempt=>poll({op:'vote',...attempt}),
+    create:input => write('create', input),
     claim:id => write('claim', id), update:input => write('update', input)};
 })();
