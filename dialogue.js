@@ -3,7 +3,7 @@ const dialogue = (() => {
   const book={开场:'intro',认领名片后:'recognized',来信前:'after',插话一:'pantry',
     插话二:'parcel',收好来信后:'outro',重读来信前:'again'};
   const event={投票开场:'opening',中途回来:'resume',全部答完:'closing',提前结束:'early'};
-  const ids=['a01','a02','a03','a04','a05','a06','a08','a07'];
+  const legacyIds=['a01','a02','a03','a04','a05','a06','a08','a07'];
   function parse(raw){
     if(!raw.trim()||raw.length>64000)throw Error('请检查文档长度');
     const sections=new Map();
@@ -47,6 +47,10 @@ const dialogue = (() => {
       if(i<2)part.aside=i?'parcel':'pantry';
       return part;
     });
+    // Cached editions used the original question numbers.
+    const ids=sections.has('题号对应') ? take('题号对应').join(' ').split(/\s+/) : legacyIds;
+    if(ids.length!==legacyIds.length||!legacyIds.every(id=>ids.includes(id)))
+      throw Error('请检查【题号对应】');
     second.questions={};
     for(const [i,id] of ids.entries()){
       const name='第'+(i+1)+'题',q=take(name);
