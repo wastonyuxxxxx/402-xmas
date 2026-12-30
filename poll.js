@@ -88,16 +88,16 @@ function createPoll(){
       startChapter('waiting',false,[script[script.length-1]]);
       return waitMouse();
     }
-    if(chapter==='finished'){
-      const end=state.completed===state.total?topics.closing:topics.early;
-      startChapter('ending',false,end);
-      return playLine();
-    }
+    if(chapter==='finished')return room.wait(null);
     if(chapter==='ending'){
       startChapter('finished',false,[[null,state.phase==='closed'?topics.closed:topics.complete]]);
       return waitMouse();
     }
     waitPhone('ballot');
+  }
+  function replayEnding(){
+    startChapter('ending',false,state.completed===state.total?topics.closing:topics.early);
+    playLine();
   }
   function replay(){
     if(pending)return;
@@ -163,7 +163,7 @@ function createPoll(){
 
   function render(data){
     const q=topics.questions[state.next];
-    frame('ballot',title(),'回听',replay,'选择',()=>rows()[selected]?.click());
+    frame('ballot',title(),'返回',pausePhone,'选择',()=>rows()[selected]?.click());
     const bubble=document.createElementNS('http://www.w3.org/2000/svg','svg');
     bubble.setAttribute('viewBox','0 0 18 14');
     bubble.setAttribute('aria-hidden','true');
@@ -194,7 +194,7 @@ function createPoll(){
 
   async function open(){
     const version=++sequence;
-    frame('loading',title(),'回听',replay,'',()=>{});
+    frame('loading',title(),'返回',pausePhone,'',()=>{});
     action.disabled=true;
     display.append(element('span','notice','正在读取…'));
     try{
@@ -208,7 +208,7 @@ function createPoll(){
     }catch(e){
       if(version!==sequence)return;
       if(e.code==='AUTH')return resetIdentity();
-      frame('error',title(),'回听',replay,'重试',open);
+      frame('error',title(),'返回',pausePhone,'重试',open);
       display.append(element('span','notice','暂时连不上通讯录，稍后再试。'));
     }
   }
@@ -240,5 +240,5 @@ function createPoll(){
       display.append(element('span','notice','还没收到保存结果。再试一次？'));
     }finally{setBusy(false)}
   }
-  return {identify,afterTalk,inStory,open,sync,listen};
+  return {identify,afterTalk,inStory,open,sync,listen,replay,replayEnding};
 }

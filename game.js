@@ -24,7 +24,7 @@ pad.forEach((label,i)=>{
 
 // A speaker and a line belong to the room, even while the phone is raised.
 const back=$('#back-line'), change=$('#switch-id');
-const skipLines=$('#skip-lines'), fastForward=skipLines.querySelector('svg');
+const skipLines=$('#skip-lines');
 let me=null, line=0, part=0, typing, presets, loadingPresets;
 let chapter='intro',script=story.intro;
 const inAside=()=>scene.hasAttribute('data-aside');
@@ -57,13 +57,9 @@ function playLine(){
   if(!inAside())room.talk();
   if(!presets&&!loadingPresets&&(!cards.shared||me||earlyBook))loadPictures().catch(()=>{});
   const [who,text]=currentLine(), chars=Array.from(text);
-  change.hidden=!me||inAside();
   const finished=chapter==='finished';
   back.hidden=finished;
-  const repeat=finished?'回听结束语':chapter==='again'?'重读通知':'';
-  skipLines.title=repeat||'快进';
-  skipLines.setAttribute('aria-label',skipLines.title);
-  skipLines.replaceChildren(repeat||fastForward);
+  skipLines.hidden=finished;
   dialog.classList.toggle('finished',finished);
   if(finished){
     dialog.classList.remove('typing');
@@ -98,7 +94,8 @@ let task='mouse';
 function waitMouse(){
   stopText();
   task='mouse';
-  room.wait('mouse',voting.listen,chapter==='again'?openLetter:null);
+  if(chapter==='again')return room.wait(null);
+  room.wait('mouse',voting.listen);
 }
 function openLetter(){
   task='notice';
@@ -147,12 +144,43 @@ function closeTalk(){
   waitMouse();
 }
 $('#close-talk').onclick=closeTalk;
-change.onclick=()=>{
-  // Keep the current card until a different one is actually confirmed.
+// Recheck availability on selection, in case the host changed phase mid-menu.
+function menuActions(){
+  const available=me && !busy && !inPhase('zoom') && task!=='directory' &&
+    !(task==='ballot' && (page==='loading'||page==='unconfirmed'));
+  change.hidden=!available;
+  $('#reopen').hidden=!(available && !voting.inStory() && (task==='notice'||chapter==='again'));
+  $('#replay-topic').hidden=!(available && chapter==='voting' && task==='ballot');
+  $('#replay-ending').hidden=!(available && chapter==='finished');
+}
+$('#menu-toggle').addEventListener('click',menuActions);
+function menuAction(button,run){
+  button.onclick=()=>{
+    menuActions();
+    room.closeMenu();
+    if(!button.hidden)run();
+  };
+}
+function openFromMenu(next){
+  const raised=inPhase('game');
+  stopText();
+  notice.dismiss();
+  if(!raised)room.wait('phone',()=>{});
+  task=next;
+  if(next==='notice')notice.open(me.name);
+  else directory();
+  if(!raised)room.pickup(()=>{});
+}
+menuAction(change,()=>{
+  // Keep the old card and its votes until a new identity is confirmed.
+  if(task==='notice')startChapter('again');
   draft=null;
   directoryCursor=null;
-  waitPhone();
-};
+  openFromMenu('directory');
+});
+menuAction($('#reopen'),()=>openFromMenu('notice'));
+menuAction($('#replay-topic'),()=>voting.replay());
+menuAction($('#replay-ending'),()=>voting.replayEnding());
 
 const cancel=$('#cancel'), putDown=$('#put-down'), upload=$('#upload'), uploadBtn=$('#upload-btn');
 let page='', refreshInFlight=false, draft=null, busy=false, selected=0, list=[], directoryCursor=null;

@@ -57,6 +57,8 @@ async function check(engine){
     await tap('[data-avatar=p1]');await tap('#action');await tap('#action');
     await pickup('mouse');await tap('#skip-lines');await pickup('phone');
     assert.match(await p.innerText('.sms-copy'),/试读/);
+    await tap('#action');await tap('#menu-toggle');await tap('#reopen');
+    assert.match(await p.innerText('#sms-pages'),/^1\//);
     await tap('#put-down');await untouched();
     await tap('#menu-toggle');await tap('#vote-mode');
     await p.waitForSelector('#vote-mode[aria-current=page]',{state:'attached'});
@@ -67,6 +69,15 @@ async function check(engine){
     await pickup('phone');await p.waitForSelector('#display.ballot');await snap('ballot');
     assert.match(await p.innerText('#caption'),/1\/8/);
     await tap('[data-id="02"]');await p.waitForSelector('#pickup[data-target=mouse]');
+    await tap('#menu-toggle');
+    assert(!await p.isVisible('#reopen'));
+    await tap('#switch-id');await tap('[data-id="02"]');await tap('#action');await tap('#skip-lines');
+    await pickup('phone');await p.waitForSelector('#display.ballot');
+    assert.match(await p.innerText('#caption'),/1\/8/);
+    await tap('#menu-toggle');await tap('#switch-id');
+    await tap('[data-id="01"]');await tap('#action');await tap('#skip-lines');
+    await pickup('phone');await p.waitForSelector('#display.ballot');
+    assert.match(await p.innerText('#caption'),/2\/8/);
     await untouched();await p.reload();
     await pickup('phone');await tap('[data-id="01"]');await tap('#action');await tap('#skip-lines');
     await pickup('phone');await p.waitForSelector('#display.ballot');

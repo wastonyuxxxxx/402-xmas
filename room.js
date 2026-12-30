@@ -2,7 +2,7 @@
 const room = (() => {
   const byId = id => document.getElementById(id);
   const scene = byId('scene'), handset = byId('handset');
-  const target = byId('pickup'), reopen = byId('reopen'), background = byId('switch-view');
+  const target = byId('pickup'), background = byId('switch-view');
   const videos = [...scene.querySelectorAll('.movie video')];
   const ring = byId('ring'), soundButton = byId('sound');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,8 +26,8 @@ const room = (() => {
     const isContained = getComputedStyle(video).objectFit === 'contain';
     const scale = (isContained ? Math.min(width, height) : Math.max(width, height)) / 720;
     const originX = scene.clientWidth / 2 - 360 * scale;
-    for(const button of [target,reopen]){
-      if(button.hidden)continue;
+    if(!target.hidden){
+      const button=target;
       const object = cameras[shot][button.dataset.target];
       button.style.width = object.w * scale + 'px';
       button.style.height = object.h * scale + 'px';
@@ -301,7 +301,7 @@ const room = (() => {
   scene.addEventListener('click', event => {
     if (!event.detail) return;
     lastTap = {x:event.clientX, y:event.clientY, at:performance.now()};
-    if (!shield || (event.target !== background && event.target !== target && event.target !== reopen && !handset.contains(event.target))) return;
+    if (!shield || (event.target !== background && event.target !== target && !handset.contains(event.target))) return;
     if (lastTap.at - shield.at < 320 && Math.hypot(lastTap.x - shield.x, lastTap.y - shield.y) < 28) {
       shield = lastTap;
       event.stopPropagation();
@@ -315,36 +315,34 @@ const room = (() => {
     shot = (shot + 1) % videos.length;
     playView();
   });
-  for(const button of [target,reopen])button.addEventListener('pointerdown', event => {
+  target.addEventListener('pointerdown', event => {
     // Keep the tap when a finger moves slightly on release.
-    if (event.isTrusted && button.hasPointerCapture && !button.hasPointerCapture(event.pointerId))
-      button.setPointerCapture(event.pointerId);
+    if (event.isTrusted && target.hasPointerCapture && !target.hasPointerCapture(event.pointerId))
+      target.setPointerCapture(event.pointerId);
   });
   target.addEventListener('click', () => {
     if (scene.dataset.phase === 'intro') action?.();
   });
-  function wait(kind, onTarget, onReopen=null) {
+  function wait(kind, onTarget) {
     clearTimeout(zoomTimer);
     stopFire();
     shield = lastTap;
     action = onTarget;
     scene.dataset.phase = 'intro';
     handset.inert = true;
-    background.hidden = target.hidden = false;
-    reopen.hidden = !onReopen;
-    reopen.onclick = onReopen;
-    target.toggleAttribute('data-free',!!onReopen);
-    if ((kind === 'phone'||onReopen) && !fire.readyState) fire.preload = 'auto';
-    target.dataset.target = kind;
+    background.hidden = false;
+    target.hidden = !kind;
+    if (kind === 'phone' && !fire.readyState) fire.preload = 'auto';
+    target.dataset.target = kind || '';
     const label = kind === 'mouse' ? '小鼠' : '手机';
-    target.title = onReopen ? '' : label;
+    target.title = label;
     target.setAttribute('aria-label', label);
     playView();
     syncAudio();
   }
   function talk() {
     scene.dataset.phase = 'talk';
-    target.hidden = reopen.hidden = true;
+    target.hidden = true;
     syncAudio();
   }
   function aside(visible) {
@@ -355,7 +353,7 @@ const room = (() => {
     if(!visible)shield=lastTap;
   }
   function pickup(onReady) {
-    const phoneTarget = reopen.hidden ? target : reopen;
+    const phoneTarget = target;
     if (scene.dataset.phase !== 'intro' || phoneTarget.dataset.target !== 'phone') return;
     videos[shot].pause();
     const phone = phoneTarget.getBoundingClientRect(), rect = handset.getBoundingClientRect();
@@ -367,7 +365,7 @@ const room = (() => {
       '--angle': cameras[shot].phone.tilt+'deg',
       '--sx': phone.height*.53/rect.width, '--sy': phone.width*.9/rect.height
     })) scene.style.setProperty(prop, value);
-    target.hidden = reopen.hidden = background.hidden = true;
+    target.hidden = background.hidden = true;
     scene.dataset.phase = 'zoom';
     syncAudio();
     if (!reduced.matches) fire.play().catch(() => {});
@@ -396,5 +394,5 @@ const room = (() => {
   });
   // Play the room immediately while the directory selects the first target.
   function begin(){playView();syncAudio()}
-  return {begin,wait, talk, aside, pickup, beep, chirp, stopChatter, toggleSound};
+  return {begin,wait,closeMenu:()=>setMenu(false), talk, aside, pickup, beep, chirp, stopChatter, toggleSound};
 })();

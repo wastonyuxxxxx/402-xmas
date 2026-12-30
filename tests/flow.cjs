@@ -91,9 +91,10 @@ async function directory(p) {
 async function switchIdentity(p) {
   await enter(p,'mouse');
   assert.equal(await p.locator('#my-card').count(),0);
-  assert.equal(await p.innerText('#switch-id'),'认错人了');
+  await p.click('#menu-toggle');
+  assert.equal(await p.innerText('#switch-id'),'切换身份');
   await p.click('#switch-id');
-  await enter(p,'phone');
+  await phase(p,'game');
   await p.locator('#display.list').waitFor();
   assert.equal(await p.locator('.row small').getByText('我 · 编辑',{exact:true}).count(),1);
 }

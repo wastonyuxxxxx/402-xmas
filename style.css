@@ -28,8 +28,7 @@ svg{fill:currentColor;display:block}
 @keyframes rise{0%{transform:translate(0,0);opacity:0}23%{opacity:.85}70%{opacity:.35}100%{transform:translate(var(--drift),-51vh);opacity:0}}
 #handset{position:absolute;left:50%;top:calc(var(--hw) * 1.056 + var(--phone-top));width:var(--hw);aspect-ratio:360/760;transform:translate(-50%,-50%);filter:drop-shadow(0 16px 13px #100600ab) drop-shadow(0 3px 2px #120d07);container-type:inline-size}
 #shell{width:100%;display:block;pointer-events:none;image-rendering:pixelated}
-#pickup,#reopen{position:absolute;transform:translate(-50%,-50%);border-radius:30%;min-width:52px;min-height:52px}
-#pickup[data-free]::before{content:none;animation:none}
+#pickup{position:absolute;transform:translate(-50%,-50%);border-radius:30%;min-width:52px;min-height:52px}
 #pickup::before{content:"";position:absolute;bottom:98%;left:50%;width:20px;height:12px;background:#ffea98;clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%);animation:point .78s steps(3) infinite alternate;transform:translateX(-50%)}
 #pickup{filter:drop-shadow(0 2px #34190a) drop-shadow(0 0 3px #3c180c)}
 #pickup:hover::before,#pickup:focus-visible::before{background:#fffbe2}
@@ -264,7 +263,11 @@ figure:before{content:'';position:absolute;top:-4%;left:30%;width:40%;height:9%;
 .unconfirmed{align-items:center;justify-content:center}
 
 #menu-toggle[aria-expanded=true]{background:#593321}
-#menu-panel{position:absolute;top:calc(100% + 8px);left:0;width:152px;padding:5px;background:#23130ff5;box-shadow:0 0 0 2px #130906,inset 0 0 0 1px #edc384,3px 4px #170b0880}
+#menu-panel button[hidden]{display:none}
+#menu-panel:not([hidden]){display:flex;flex-direction:column}
+#menu-panel .demo-nav{display:contents}
+#menu-panel #reset-demo{order:1}
+#menu-panel{max-height:calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;position:absolute;top:calc(100% + 8px);left:0;width:152px;padding:5px;background:#23130ff5;box-shadow:0 0 0 2px #130906,inset 0 0 0 1px #edc384,3px 4px #170b0880}
 #menu-panel :is(a,button){display:flex;align-items:center;justify-content:space-between;width:100%;height:42px;padding:0 12px;color:#ffe8bf;text-decoration:none;font-size:16px;background:none;box-shadow:none;touch-action:manipulation}
 #menu-panel :is(a,button):hover{background:#613922}
 #menu-panel [aria-current=page]{background:#ffdda0;color:#321a12}

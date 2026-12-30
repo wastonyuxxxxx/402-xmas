@@ -36,7 +36,6 @@ async function inspect(){
     else if(obj&&typeof obj==='object')Object.values(obj).forEach(collect);
   }
   collect(story);collect(topics);
-  $('#switch-id').hidden=false;
   function menu(){
     for(const btn of document.querySelectorAll('#choices button:not([hidden])'))inside(btn,null,'menu-'+btn.id);
   }

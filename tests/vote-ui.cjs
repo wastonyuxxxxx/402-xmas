@@ -88,7 +88,7 @@ async function view(width=390,height=844){
       if(await page.locator('#scene[data-aside]').count()){await skip();await page.waitForTimeout(345)}
       const end=(await text('#action'))==='收好';
       await tap('#action');
-      if(end){await room('mouse');return}
+      if(end){await wait('#scene[data-phase=intro]');return}
     }
     throw Error('未走完短信');
   }
@@ -142,18 +142,13 @@ async function check(){
   assert.match(await h.text('#cards'),/姜饼/);
   await h.page.setViewportSize({width:1000,height:840});
   await a.read();
-  await a.wait('#reopen:visible');
-  assert.equal(await a.page.locator('#pickup').evaluate(el=>getComputedStyle(el,'::before').content),'none');
-  await a.tap('#reopen');
+  assert.equal(await a.page.locator('#pickup:visible').count(),0);
+  await a.tap('#menu-toggle');await a.tap('#reopen');
   await a.wait('#scene[data-phase=game] .sms-copy');
   assert.match(await a.text('#sms-pages'),/^1\//);
   assert.match(await a.text('.sms-copy'),/新松果/);
-  await a.read();await a.wait('#reopen:visible');
-  await a.mouse();
-  assert.equal(await a.text('#skip-lines'),'重读通知');
-  await a.skip();await a.phone();await a.wait('.sms');
   await a.tap('#put-down');await a.room('phone');
-  await a.phone();await a.read();await a.wait('#reopen:visible');
+  await a.phone();await a.read();
   await b.mouse();await b.skip();await b.phone();await b.wait('.sms');
   while(await b.text('#action')==='下一页')await b.tap('[data-key=down]');
   await b.tap('#action');await b.wait('#scene[data-aside]');
@@ -196,7 +191,7 @@ async function check(){
   console.log('开启前重读、取消开票、暂停和插话中的短信退出、点小鼠统一进入第一题均通过。');
   await a.tap('#put-down');await a.room('phone');await a.phone();await a.wait('.ballot');
   assert.equal(await a.text('#list-pages'),'3/5 页');
-  await a.tap('#cancel');await a.mouse();
+  await a.tap('#menu-toggle');await a.tap('#replay-topic');await a.mouse();
   assert.equal(await a.text('#speech'),'我刚才鼓起勇气去问了。');
   await a.skip();await a.select('a07');
   let mode='lost',posts=0;
@@ -239,14 +234,12 @@ async function check(){
   await a.mouse();assert.equal(await a.text('#speech'),'你嘴上倒是挺严厉的。');
   await a.skip();await a.mouse();
   assert.match(await a.text('#speech'),/^笔记本合上了/);
-  assert.equal(await a.text('#skip-lines'),'回听结束语');
-
-  await a.skip();assert.equal(await a.text('#speech'),'都记下来了吗？');
+  await a.tap('#menu-toggle');await a.tap('#replay-ending');assert.equal(await a.text('#speech'),'都记下来了吗？');
   await a.skip();await a.room('mouse');
   const c=await view(412,843);
   await c.enter(3,true);
   assert.equal(await c.text('#speech'),'你那本《平安夜观察笔记》，今晚写了什么？');
-  await c.tap('#switch-id');await c.phone();await c.tap(c.id(3));
+  await c.tap('#menu-toggle');await c.tap('#switch-id');await c.tap(c.id(3));
   await c.page.fill('#nickname','小松果');await c.tap('#action');
   await c.tap('#action');await c.tap('#action');await c.room('mouse');
   await c.hear();await c.select('a07');
