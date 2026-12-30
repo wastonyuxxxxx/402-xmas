@@ -1,0 +1,13 @@
+{
+  "name": "402-xmas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pixel Christmas letter and voting room with a tab-local demo",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "test": "node tests/vote-api.mjs && node tests/relay.cjs && node tests/privacy.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": { "playwright": "1.62.1" }
+}

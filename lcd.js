@@ -2,10 +2,7 @@
 const lcd=(()=>{
   // Display order is independent of the preset IDs already stored on cards.
   const order=[2,1,4,5,6,3,7,8];
-  const frames=[
-    [.5,.49,.90],[.44,.48,.82],[.582,.54,.66],[.327,.494,.42],
-    [.825,.671,.338],[.526,.388,.55],[.495,.52,.89],[.47,.48,.88]
-  ];
+  const frames=[]; // Demo artwork already fits a square.
   const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
   function render(image,i,n,mode='green',crop=true){
     const [x,y,w]=(crop && frames[i]) || [.5,.5,1];
@@ -26,14 +23,10 @@ const lcd=(()=>{
     if(mode==='original'){el.style.imageRendering='auto';return el}
     const pixels=ctx.getImageData(0,0,n,n),p=pixels.data;
     const lum=new Float32Array(n*n);
-    // Preserve features normally distinguished by hue. In 05 the blue
-    // coat and the sea have nearly identical luminance.
     for(let k=0;k<lum.length;k++){
       const a=4*k;
       const r=p[a],g=p[a+1],b=p[a+2];
       lum[k]=.32*r+.55*g+.13*b;
-      if(i===4)lum[k]+=Math.max(0,b-g-21)*1.42;
-      if(i===3||i===5)lum[k]+=Math.max(0,r-g-20)*.5;
     }
     // Stretch each crop gently and emphasize large edges before quantizing.
     const values=lum.slice().sort();

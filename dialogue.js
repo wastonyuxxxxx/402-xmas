@@ -72,12 +72,13 @@ const dialogue = (() => {
   // A single small public text document serves both published clients. A bad
   // edit or a slow connection must never block the fireplace or the directory.
   async function load(apply){
-    const source=document.querySelector('meta[name="shared"]')?.dataset.dialogue;
-    if(!source)return;
-    const key='402.dialogue.v1';
+    const demo=document.querySelector('meta[name="demo"]');
+    const source=(demo||document.querySelector('meta[name="shared"]'))?.dataset.dialogue;
+    if(!source||location.protocol==='file:')return;
+    const key='xmas.dialogue.v2';
     let cached;
     try{
-      cached=localStorage.getItem(key);
+      if(!demo)cached=sessionStorage.getItem(key);
       if(cached)apply(parse(cached));
     }catch{cached=null}
     const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6500);
@@ -88,7 +89,7 @@ const dialogue = (() => {
       const text=await res.text();
       if(text===cached)return;
       apply(parse(text));
-      try{localStorage.setItem(key,text)}catch{}
+      if(!demo)try{sessionStorage.setItem(key,text)}catch{}
     }catch(error){
       console.warn('已沿用上次可用的对白。',error.message);
     }finally{clearTimeout(timer)}

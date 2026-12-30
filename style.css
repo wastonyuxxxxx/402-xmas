@@ -262,3 +262,18 @@ figure:before{content:'';position:absolute;top:-4%;left:30%;width:40%;height:9%;
 #list-pages:before,#list-pages:after{content:'';width:2.8cqw;height:2cqw;background:currentColor;clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%)}
 #list-pages:before{transform:rotate(180deg)}
 .unconfirmed{align-items:center;justify-content:center}
+
+/* Local demo switch. Hide during conversations and handset interaction. */
+.demo-nav{position:absolute;top:max(22px,env(safe-area-inset-top));left:max(22px,env(safe-area-inset-left));display:flex;align-items:center;background:#190c08db;color:#ffebbf;box-shadow:0 0 0 2px #15090466,inset 0 0 0 1px #fde2aa82;font-size:16px}
+#scene:not([data-phase=intro]) .demo-nav{display:none}
+.demo-nav a,.demo-nav button{color:inherit;text-decoration:none;display:grid;place-items:center;min-width:42px;height:40px;padding:0 10px;touch-action:manipulation}
+.demo-nav [aria-current]{background:#f9d89a;color:#35190f;box-shadow:inset 0 -3px #b17547}
+.demo-nav a:hover:not([aria-current]),.demo-nav button:hover{background:#573622}
+.demo-nav svg{width:17px;height:17px}
+.demo-nav span{padding:0 12px}
+@media(max-width:550px){
+  .demo-nav{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));font-size:14px}
+  .demo-nav a,.demo-nav button{height:36px;min-width:36px;padding:0 7px}
+  .demo-nav span{padding:0 8px}
+}
+@media(max-width:360px){.demo-nav span{display:none}}

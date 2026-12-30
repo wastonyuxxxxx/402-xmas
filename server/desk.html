@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>402-xmas · 主持人</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f0;color:#20342b;font:15px/1.55 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:26px clamp(14px,4vw,42px) 64px}
+h1,h2,p{margin:0}h1{font-size:clamp(21px,4vw,28px);letter-spacing:.02em}
+h2{font-size:18px;margin:28px 0 10px}p{color:#55625a;margin:10px 0}b{font-weight:650}
+button,input{font:inherit;color:inherit}input,button{padding:8px 14px;border:1px solid #acb5a9;border-radius:4px;background:white;min-height:42px}
+button,summary,label{cursor:pointer}button:hover{border-color:#164932}button:disabled{opacity:.48;cursor:default}
+.primary{background:#22543e;color:white;border-color:transparent}.danger{color:#953831;border-color:#a55753}
+#header,.line,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#header{justify-content:space-between;padding:0 0 16px;border-bottom:2px solid #243d2e}
+#login{max-width:420px;margin:12vh auto}#login input{width:100%;margin:6px 0 12px}
+#feedback{color:#9a3a2e}#phase{font-weight:650;font-size:20px;margin-right:auto}
+.line{margin:18px 0 8px}.actions{margin:20px 0}small{color:#54695d;font-size:13px}
+#cards,.checklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:1px;background:#c6cec3;border:1px solid #c6cec3}
+#cards div,.checklist label{display:flex;align-items:center;background:white;gap:9px;padding:10px;overflow-wrap:anywhere}
+#cards img,#cards canvas{width:36px;height:36px;image-rendering:pixelated;object-fit:cover;background:#e6eadf}
+#cards button{flex:none;margin-left:auto;color:#22543e;background:#eef4ed;border:1px solid transparent;font-size:14px;padding:6px 9px}
+#cards button:hover{border-color:#22543e}
+#cards span{min-width:0}#cards img,#cards canvas{flex:none}
+.checklist{grid-template-columns:repeat(2,minmax(0,1fr))}
+input[type=checkbox]{margin:3px;width:18px;min-height:18px;accent-color:#22543e}
+details{background:white;border:1px solid #ccd1c6;margin:8px 0}
+summary{padding:12px 14px}summary span{display:block;color:#455749;font-variant-numeric:tabular-nums;margin:4px 0 0 18px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+td,th{padding:8px;text-align:left;border-top:1px solid #dce1d8;overflow-wrap:anywhere}
+th{background:#e9ede5;font-size:14px}th:nth-child(2){width:52px}
+tr.leading td:nth-child(-n+2){color:#18623c;font-weight:700}
+progress{width:100%;accent-color:#22543e;height:12px}
+dialog{background:#fffcf4;border:1px solid #9ca498;color:inherit;max-width:min(92vw,390px);padding:24px}
+dialog::backdrop{background:#13241b88}dialog .actions{justify-content:flex-end;margin-bottom:0}
+#editor{width:min(92vw,390px);padding:clamp(16px,5vw,24px);border-radius:10px;max-height:92dvh;overscroll-behavior:contain}
+#editor h2{margin:0}#editor p{font-size:14px;margin:4px 0 14px}
+#editor .line{justify-content:space-between;margin:14px 0 6px}
+#edit-name{display:block;width:100%;font-size:16px}
+#edit-options{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#edit-options button{min-width:0;min-height:0;padding:2px;position:relative;border:2px solid transparent;aspect-ratio:1;background:#e5e9df}
+#edit-options button[aria-pressed=true]{border-color:#205e40;background:#fff}
+#edit-options button[aria-pressed=true]::after{content:'✓';position:absolute;bottom:0;right:0;background:#205e40;color:white;font-weight:bold;line-height:1.4;width:1.4em}
+#edit-options img,#edit-options canvas{width:100%;height:100%;display:block;object-fit:cover;image-rendering:pixelated}
+#edit-status,#edit-count.over{color:#943320}
+#editor #edit-status{margin:8px 0 0}#edit-status:empty{display:none}
+#edit-pick{padding:4px 10px;font-size:14px;min-height:36px}
+#editor fieldset{padding:0;margin:0;min-width:0;border:0}
+[hidden]{display:none!important}
+@media(max-width:570px){.checklist,#cards{grid-template-columns:1fr}#cards div{padding:5px 9px}#cards button{padding:6px 14px}td{font-size:13px}#stamp{width:100%;order:5}}
+.award-switches{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin:10px 0}
+.award-switches button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.award-switches b{flex:none;font-size:13px;padding:3px 9px;border-radius:15px;background:#e9ece8}
+.award-switches [aria-checked=true]{border-color:#22543e;background:#edf6ed}
+.award-switches [aria-checked=true] b{background:#22543e;color:white}
+</style>
+</head>
+<body>
+<main>
+<header id="header"><h1>402-xmas · 主持人</h1><button id="logout" hidden>退出登录</button></header>
+<form id="login">
+  <p>请使用主持人账号登录。仅主持人可查看明细和管理本场活动。</p>
+  <label for="key">主持人密钥</label>
+  <input type="password" id="key" autocomplete="current-password" required>
+  <button class="primary">登录</button>
+</form>
+<p id="feedback" role="alert"></p>
+<section id="board" hidden>
+  <div class="line"><span id="phase"></span><small id="stamp"></small><button id="refresh">刷新</button></div>
+  <p id="tip"></p>
+  <div id="book"><h2 id="roster"></h2><div id="cards"></div></div>
+  <div id="questions"></div>
+  <div class="actions"><button id="operate"></button></div>
+</section>
+<dialog id="confirm"><form method="dialog">
+  <p id="prompt"></p>
+  <div class="actions"><button value="cancel" autofocus id="cancel">取消</button><button id="confirm-action" value="ok" class="primary"></button></div>
+</form></dialog>
+<dialog id="editor" aria-labelledby="edit-title">
+  <form id="edit-form"><fieldset id="edit-fields">
+    <h2 id="edit-title"></h2>
+    <p>所有人都能看到修改。编号和已投的票会保留。</p>
+    <div class="line"><label for="edit-name">昵称</label><small id="edit-count"></small></div>
+    <input id="edit-name" autocomplete="off" required aria-describedby="edit-count">
+    <div class="line"><b>头像</b><button type="button" id="edit-pick">上传照片</button></div>
+    <input type="file" id="edit-file" hidden accept="image/*">
+    <div id="edit-options" role="group" aria-label="选择头像"></div>
+    <p id="edit-status" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="edit-cancel">取消</button>
+      <button class="primary" id="edit-save">保存修改</button>
+    </div>
+  </fieldset></form>
+</dialog>
+</main>
+<script>
+if(location.hostname!=='127.0.0.1'){
+  document.body.textContent='请在本机运行 npm start，并打开终端显示的临时主持人入口。';
+  throw new Error('Local desk only');
+}
+const $=id=>document.getElementById(id);
+const node=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el};
+const phases={
+ ready:['准备中','来宾现在可以听小鼠对白、读行前通知。勾选奖项即可开启投票，晚到的来宾也能加入。','开启投票','open','开启后，行前通知将收起，来宾点壁炉边的小鼠就能开始投票。之后仍可逐项开启或关闭，已投的票会保留。现在开启吗？','开启投票'],
+ open:['投票中','点奖项切换开关，立即生效。全部关闭可暂停，重新开启后只有未投的人可以补投。','结束整场投票','close','收笔后无法重新开放奖项，已有票数保留。临时暂停请关闭各奖项。确认收笔吗？','确认收笔'],
+ closed:['已收笔','本场已停止接收答案，仍可查看统计和明细。','清理活动数据','clear','确认清除本场的名片、头像、作答记录和统计结果吗？清除后将无法再查看这些资料。','确认清理'],
+ cleared:['已清理','本场活动资料已清除。']
+};
+let key='',last='',controller=null,portraits=null,session=0;
+const selected=()=>Array.from(document.querySelectorAll('input[name="topic"]:checked'),el=>el.value);
+function logout(message=''){
+  session++;
+  controller?.abort();
+  controller=null;
+  key=last='';
+  portraits=null;
+  $('key').value='';
+  $('login').hidden=false;
+  $('board').hidden=$('logout').hidden=true;
+  $('confirm').close('cancel');
+  $('confirm').onclose=null;
+  $('editor').close();
+  resetEditor();
+  $('cards').replaceChildren();
+  $('questions').replaceChildren();
+  $('feedback').textContent=message;
+}
+function picture(avatar){
+  if(avatar.startsWith('p')){
+    const image=node('img');
+    image.alt='';
+    if(portraits?.[avatar])image.src=portraits[avatar];
+    image.dataset.preset=avatar;
+    return image;
+  }
+  const c=node('canvas');c.width=c.height=48;
+  const ctx=c.getContext('2d'),data=ctx.createImageData(48,48),rgb=atob(avatar.slice(4));
+  for(let i=0,j=0;i<rgb.length;){
+    for(let n=0;n<3;n++)data.data[j++]=rgb.charCodeAt(i++);
+    data.data[j++]=255;
+  }
+  ctx.putImageData(data,0,0);
+  return c;
+}
+async function loadArt(){
+  const turn=session;
+  try{
+    const res=await fetch('/api/desk-portraits',{headers:{Authorization:'Bearer '+key},cache:'no-store',redirect:'error'});
+    if(!res.ok)return;
+    const data=await res.json();
+    if(turn!==session)return;
+    portraits=data;
+    for(const img of document.querySelectorAll('[data-preset]'))img.src=portraits[img.dataset.preset];
+  }catch{ /* The numbered names remain usable. */ }
+}
+let edit=null;
+function resetEditor(){
+  edit=null;
+  $('edit-form').reset();
+  $('edit-options').replaceChildren();
+  $('edit-title').textContent=$('edit-status').textContent='';
+  $('edit-fields').disabled=false;
+}
+function checkEdit(){
+  if(!edit)return;
+  const name=$('edit-name').value.trim();
+  const chars=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(name):name;
+  const size=Array.from(chars).length;
+  $('edit-count').textContent=size>10?'最多 10 个字':size+' / 10';
+  $('edit-count').classList.toggle('over',size>10);
+  $('edit-save').disabled=!!controller||edit.loading||!size||size>10||
+    (name===edit.original.name&&edit.avatar===edit.original.avatar);
+}
+function drawOptions(){
+  const options=$('edit-options');
+  options.replaceChildren();
+  const values=[2,1,4,5,6,3,7,8].map(n=>'p'+n);
+  const original=edit.original.avatar;
+  if(original.startsWith('rgb:'))values.push(original);
+  if(edit.upload&&edit.upload!==original)values.push(edit.upload);
+  values.forEach((value,i)=>{
+    const btn=node('button');
+    btn.type='button';
+    btn.setAttribute('aria-label',i<8?'头像 '+(i+1):value===original?'原有照片':'新上传照片');
+    btn.setAttribute('aria-pressed',String(value===edit.avatar));
+    btn.append(picture(value));
+    btn.onclick=()=>{
+      edit.avatar=value;
+      for(const b of options.children)b.setAttribute('aria-pressed',String(b===btn));
+      checkEdit();
+    };
+    options.append(btn);
+  });
+}
+function openEditor(card){
+  edit={original:card,avatar:card.avatar};
+  $('edit-title').textContent='编辑名片 · '+card.id;
+  $('edit-name').value=card.name;
+  drawOptions();
+  checkEdit();
+  $('editor').showModal();
+}
+$('edit-name').oninput=checkEdit;
+$('edit-pick').onclick=()=>$('edit-file').click();
+$('edit-file').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file||!edit)return;
+  const current=edit,url=URL.createObjectURL(file);
+  current.loading=$('edit-pick').disabled=true;
+  $('edit-status').textContent='正在处理照片…';
+  checkEdit();
+  try{
+    const img=new Image();
+    img.src=url;
+    await img.decode();
+    if(edit!==current)return;
+    const w=img.naturalWidth,h=img.naturalHeight,d=Math.min(w,h);
+    if(!d)throw Error();
+    const c=node('canvas');c.width=c.height=48;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#fce7b4';ctx.fillRect(0,0,48,48);
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img,(w-d)/2,(h-d)/2,d,d,0,0,48,48);
+    const pixels=ctx.getImageData(0,0,48,48).data;
+    let rgb='';
+    for(let i=0;i<pixels.length;i++)if(i%4!==3)rgb+=String.fromCharCode(17*Math.round(pixels[i]/17));
+    edit.avatar=edit.upload='rgb:'+btoa(rgb);
+    drawOptions();
+    $('edit-status').textContent='';
+  }catch{
+    if(edit===current)$('edit-status').textContent='读不到这张照片，换一张试试。';
+  }finally{
+    URL.revokeObjectURL(url);
+    if(edit===current){
+      current.loading=$('edit-pick').disabled=false;
+      checkEdit();
+    }
+  }
+};
+$('editor').oncancel=e=>{if($('edit-fields').disabled)e.preventDefault()};
+$('editor').onclose=()=>{resetEditor();$('edit-pick').disabled=false};
+$('edit-cancel').onclick=()=>$('editor').close();
+$('edit-form').onsubmit=async e=>{
+  e.preventDefault();
+  if(!edit||$('edit-save').disabled||controller)return;
+  const current=edit,{id,name,avatar}=current.original;
+  $('edit-fields').disabled=true;
+  $('edit-status').textContent='正在保存…';
+  const saved=await update({op:'editCard',confirm:true,id,previous:{name,avatar},
+    name:$('edit-name').value.trim(),avatar:current.avatar});
+  if(edit!==current)return;
+  $('edit-fields').disabled=false;
+  if(saved)$('editor').close();
+  else $('edit-status').textContent=$('feedback').textContent||'未能保存，请重试。';
+};
+function render(data){
+  const {phase,cards,questions}=data;
+  const [title,tip,button,op,prompt,confirm]=phases[phase];
+  const active=questions.filter(q=>q.enabled);
+  const book=$('cards'),list=$('questions'),operate=$('operate');
+  const opened=new Set(Array.from(list.querySelectorAll('details[open]'),d=>d.id));
+  const checked=list.querySelector('.checklist')?selected():null;
+  const name=id=>id+' '+cards.find(c=>c.id===id).name;
+  $('login').hidden=true;
+  $('board').hidden=$('logout').hidden=false;
+  $('phase').textContent=title;
+  $('tip').textContent=tip;
+  operate.hidden=$('book').hidden=phase==='cleared';
+  book.replaceChildren();
+  list.replaceChildren();
+  if(phase==='cleared'){portraits=null;operate.onclick=null;return}
+  $('roster').textContent='来宾  '+cards.length+'/8';
+  for(const c of cards){
+    const cell=node('div'),button=node('button','编辑');
+    button.dataset.edit=c.id;
+    button.setAttribute('aria-label','编辑 '+name(c.id));
+    button.onclick=()=>openEditor(c);
+    cell.append(picture(c.avatar),node('span',name(c.id)),button);
+    book.append(cell);
+  }
+  operate.textContent=button;
+  operate.className=phase==='closed'?'danger':'primary';
+  operate.disabled=false;
+  operate.onclick=()=>{
+    const body={op,confirm:true};
+    if(phase==='ready')body.enabled=selected();
+    $('prompt').textContent=prompt;
+    $('cancel').textContent=phase==='open'?'继续接收':'取消';
+    $('confirm-action').textContent=confirm;
+    $('confirm-action').className=op==='clear'?'danger':'primary';
+    const modal=$('confirm');
+    modal.returnValue='';
+    modal.onclose=()=>{if(modal.returnValue==='ok')update(body)};
+    modal.showModal();
+  };
+  if(phase==='ready'){
+    const grid=node('div');grid.className='checklist';
+    const heading=node('h2');
+    for(const q of questions){
+      const label=node('label'),box=node('input');
+      box.type='checkbox';box.name='topic';box.value=q.id;box.checked=!!checked?.includes(q.id);
+      const copy=node('span',q.index+' · '+q.name);
+      copy.append(node('br'),node('small',q.role));
+      label.append(box,copy);
+      grid.append(label);
+    }
+    list.append(heading,grid);
+    grid.onchange=()=>{
+      heading.textContent='首批开放  '+selected().length+'/8';
+      operate.disabled=!selected().length;
+    };
+    grid.onchange();
+    return;
+  }
+  if(phase==='open'){
+    const previous=active.map(q=>q.id);
+    const grid=node('div');grid.className='award-switches';
+    for(const q of questions){
+      const toggle=node('button');
+      toggle.dataset.award=q.id;
+      toggle.setAttribute('role','switch');
+      toggle.setAttribute('aria-checked',String(q.enabled));
+      toggle.append(node('span',q.index+' · '+q.name),node('b',q.enabled?'开启':'关闭'));
+      toggle.onclick=async()=>{
+        if(controller)return;
+        const enabled=q.enabled?previous.filter(id=>id!==q.id):[...previous,q.id];
+        await update({op:'setTopics',previous,enabled,confirm:true});
+      };
+      grid.append(toggle);
+    }
+    list.append(node('h2','当前开放  '+active.length+'/8'),grid);
+    if(active.length&&cards.length){
+      const count=active.reduce((n,q)=>n+cards.length-q.missing,0);
+      const bar=node('progress');bar.max=active.length*cards.length;bar.value=count;
+      list.append(node('p','开放奖项已答  '+count+'/'+bar.max),bar);
+    }else list.append(node('p',active.length?'已开放，等待来宾加入。':'投票已暂停，开启任一奖项即可继续。'));
+  }
+  list.append(node('h2','全部奖项明细 · 累计 '+questions.reduce((n,q)=>n+q.valid+q.abstain,0)+' 次作答'));
+  for(const q of questions){
+    const item=node('details');item.id=q.id;item.open=opened.has(q.id);
+    const summary=node('summary');
+    const label=q.leaders.length?(q.leaders.length>1?'并列 · ':'')+q.leaders.map(name).join('、'):
+      cards.length&&q.abstain===cards.length?'全员弃权，空缺':'暂无有效票';
+    summary.append(node('b',q.index+' · '+q.name),node('small','　'+q.role+(phase==='open'?(q.enabled?' · 开启':' · 关闭'):'')),
+      node('span','有效 '+q.valid+'　弃权 '+q.abstain+'　未答 '+q.missing+'　｜　'+label));
+    const table=node('table'),header=node('tr');
+    header.append(node('th','来宾'),node('th','票数'),node('th','明细 · 投给谁'));
+    table.append(header);
+    for(const {id} of cards){
+      const row=node('tr'),choice=q.answers[id];
+      if(q.leaders.includes(id))row.className='leading';
+      row.append(node('td',name(id)),node('td',q.counts[id]),
+        node('td',choice===undefined?'未答':choice===null?'弃权':name(choice)));
+      table.append(row);
+    }
+    item.append(summary,table);list.append(item);
+  }
+
+}
+async function update(body=null){
+  if(controller||!key)return;
+  const current=controller=new AbortController();
+  const timer=setTimeout(()=>current.abort(),10000);
+  document.querySelectorAll('[data-award]').forEach(b=>b.disabled=true);
+  $('refresh').disabled=$('operate').disabled=true;
+  try{
+    const response=await fetch('/api/desk',{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,
+      headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:current.signal,
+      cache:'no-store',credentials:'omit',redirect:'error'});
+    const result=await response.json();
+    if(current!==controller)return;
+    if(response.status===403)return logout($('board').hidden?result.message:'登录已过期，请重新登录。');
+    if(!response.ok){$('feedback').textContent=result.message;return}
+    $('feedback').textContent='';
+    const snapshot=JSON.stringify(result);
+    if(snapshot!==last){render(result);last=snapshot}
+    if(!portraits&&result.phase!=='cleared')loadArt();
+    $('stamp').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    return true;
+  }catch{
+    if(current===controller)$('feedback').textContent='暂时无法确认操作结果，请刷新页面核对当前状态。';
+  }finally{
+    clearTimeout(timer);
+    if(current===controller){
+      controller=null;
+      checkEdit();
+      document.querySelectorAll('[data-award]').forEach(b=>b.disabled=false);
+      $('refresh').disabled=false;
+      if(document.querySelector('.checklist'))document.querySelector('.checklist').onchange();
+      else $('operate').disabled=false;
+    }
+  }
+}
+$('login').onsubmit=e=>{
+  e.preventDefault();
+  if(controller)return;
+  key=$('key').value.trim();
+  $('key').value='';
+  update();
+};
+$('refresh').onclick=()=>update();
+$('logout').onclick=()=>{
+  try{sessionStorage.removeItem('402.localDesk')}catch{}
+  logout();
+};
+setInterval(()=>{if(key&&!document.hidden&&!$('board').hidden&&!$('confirm').open&&!$('editor').open&&['准备中','投票中'].includes($('phase').textContent))update()},5000);
+addEventListener('pagehide',()=>logout());
+if(location.hostname==='127.0.0.1'){
+  if(/^#[a-f0-9]{64}$/.test(location.hash)){
+    key=location.hash.slice(1);
+    history.replaceState(null,'',location.pathname);
+    try{sessionStorage.setItem('402.localDesk',key)}catch{}
+  }else{
+    try{key=sessionStorage.getItem('402.localDesk')||''}catch{}
+  }
+  if(key)update();
+}
+</script>
+</body>
+</html>

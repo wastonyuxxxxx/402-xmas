@@ -1,0 +1,13 @@
+// Eight original pixel tiles: tree, gift, snowman, stocking, gingerbread, star, snowflake and mug.
+const icons = {
+  "p1": "data:image/webp;base64,UklGRrYAAABXRUJQVlA4TKkAAAAvv8AvADdAFmDiMI5Qsg2gN5OUFAUgA/XwU1c0TWSwQ1EbKZCCNXGawyJW0MF3/uO/1xFWcRAozya4hiRZto7CUWiFVrgKV+H4Q+Tb3+ddIvo/AeMSaTlZHmeU843lEYZLlePPHhmU4WJYHluU4eLGybA8qnCZN5bjDx4ZlOHi5GJYHk+U4WS4GG4My2OIMlwMNz63OBmWxxDvD/vho4f3a6fGnz0+uLcKAA==",
+  "p2": "data:image/webp;base64,UklGRowAAABXRUJQVlA4TIAAAAAvv8AvACcgFED8nQLIpBePmrYNmKuUi6+8JkG2jdeUpjiOi1xg/qNXSwDNPChq20gaCkthKJRC+aOKRns9r4j+T0A8i7rcw+XzhFGYaCRjotB4tmBjlk8V7I5Cd4xFzwTe4BlCHVtHdTxJrH16YEoUto4qU0x8SlD5zWP+k8RvKw==",
+  "p3": "data:image/webp;base64,UklGRqAAAABXRUJQVlA4TJMAAAAvv8AvADdAFmBiNLiMkogog65MFAUgAwUTVSRF/ASwQzEjSdAcz1EahwVclxVaifmP/09LMDLKY68pwBqSJFmj8BRa4SmMwiisP0TtvZ9XRP8nIC5H1Xmf8TfcYWjgvYUhGZLhPqP8K95bsNAbCmOBOwOhNXcU7ieEhglbCB2Fu4pyIZXvKhKWtd9PsAaOSfcH76wA",
+  "p4": "data:image/webp;base64,UklGRpgAAABXRUJQVlA4TIwAAAAvv8AvAC8gFED8nQKIpp+JgrZRoLsDLKMPX69iRpIgr1Ea2mtXYp8rMP/x3yA2GUCt8kFR20bSUhgKS2EoDIXyJ5O993lF9H8C7HFUE58t0uATxpynCqaodiTb4FnBMfCEIYzqjGcLVUd17nieECbswRR4tmAhebXQpj8fsJCYWGhLnw9Y3W2b54N/Vg==",
+  "p5": "data:image/webp;base64,UklGRqIAAABXRUJQVlA4TJYAAAAvv8AvAC9AmG3kbzOMARzH/meiIAAZRgtNxVLwbGTSNmep1qmdjp0zMP/x31AmMEalA6O2kSQ1haawFJrCUij+ZKLSXM8rov8TkFekarjPEFZD4T4jkAJ3G9Vwb6GGf0Py9xDCakgfUjUU7h5YDQupUA1z4P2B7/mUC9wZCMsWEgv3E8KwhYnCsIU7CZadDWXnpPuDd1Y=",
+  "p6": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4TG4AAAAvv8AvAB8gJCA+W2mN7omCtA2Y+pp/VZdAgCLMtdYOJ+Y//sfoQgE2jSQ5OpJDckhW8jY9I0X0fwKyJ8XMgbbYc6DtGKMt5gn3bcdlL91PD0nQb5Fv54MkeIX8ubHAhIFeIgl6iXniOvfuJ4ljKw==",
+  "p7": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4THAAAAAvv8AvABcgEEjY8geZYROBQCIf0YITCFAUt/w/48T8x38VA0VtGzElWZIheuO5pIj+K3LbtpFvSbp3n+BTJCBRAUYF20SyPQyM0L7XkxYIk44EJQMQTvXxgEiSwgN3GJiofS+sFRBWZh54Xf9Oz0wG",
+  "p8": "data:image/webp;base64,UklGRpwAAABXRUJQVlA4TI8AAAAvv8AvAC9AFmDCNo1ZZxBBfyYEASQ5p7TJLmtMkG3Dsozn8Nf4JeY//h9VYYMpGTiIJEmRzkJbOAttYSyMfzN1zP8LEf2fADWRGslYzjAKjTrZ8gEbhcZShQ9anhg2HnFAml+GCEyMFRMDSVie4ERKjNk0vzzBibEiacflAzbOW9Oog5YP2BvrBMsH3f8fOgA="
+};
+if (typeof module !== 'undefined') module.exports=icons;
+else window.portraits=icons;

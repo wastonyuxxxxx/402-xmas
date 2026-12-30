@@ -14,8 +14,9 @@ const cards = (() => {
     (avatar.startsWith('rgb:') && avatar.length === 9220 && !/[^A-Za-z0-9+/]/.test(avatar.slice(4))));
   const publicBook=shared&&shared.dataset.public==='402'&&shared.content==='402'.repeat(12);
   const validList=rows=>Array.isArray(rows)&&rows.length<=8&&
-    rows.every(c=>validId(c?.id)&&typeof c.name==='string'&&validAvatar(c.avatar));
-  const cacheKey='402.book.20261224.v1',ttl=15*60*1000;
+    rows.every(c=>validId(c?.id)&&typeof c.name==='string'&&c.name.trim()&&validAvatar(c.avatar))&&
+    new Set(rows.map(c=>c.id)).size===rows.length;
+  const cacheKey='402.book.sandbox.v2',ttl=15*60*1000;
   function forgetBook(){
     if(publicBook)try{localStorage.removeItem(cacheKey)}catch{}
   }
@@ -160,7 +161,10 @@ const cards = (() => {
           }
           if(body?.op==='progress'&&(!['ready','open','closed'].includes(result?.phase)||
              (body.roster&&!validList(result.cards))))return null;
-          if(body?.op==='claim'&&(!validList([result])||result.id!==body.id))return null;
+          if(['create','claim','update'].includes(body?.op)&&
+              (!validList([result])||(body.id&&result.id!==body.id)))return null;
+          if(body?.op==='vote'&&(!['ready','open','closed'].includes(result?.phase)||
+              typeof result.accepted!=='boolean'))return null;
           if(pictures){
             const ids=art.startsWith('p')?[art]:Array.from({length:8},(_,i)=>'p'+(i+1));
             const compact=art==='lcd1'&&ids.every(id=>/^[A-Za-z0-9+/]{3840}$/.test(result?.lcd?.[id]));
@@ -299,7 +303,7 @@ const cards = (() => {
     session = pendingCreate = pendingClaim = inFlight = null;
     if (shared && key) await request({op:'signOut'}, key).catch(() => {});
   }
-  const artKey='402.lcd.20261224.v1';
+  const artKey='402.lcd.sandbox.v2';
   function saveLCD(tiles){
     if(publicBook)try{
       localStorage.setItem(artKey,JSON.stringify({at:Date.now(),tiles}));

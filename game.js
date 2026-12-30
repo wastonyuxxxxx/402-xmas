@@ -331,14 +331,17 @@ function newContact(){
   add.onclick=()=>{directoryCursor=null;namePage({name:'',avatar:''})};
   return add;
 }
+let shownPhase=null;
 function showList(data,stale=false){
   list=data;
+  shownPhase=cards.entryPhase();
   showingCache=stale;
   const lastId=!me&&cards.last();
   const last=list.find(item=>item.id===lastId);
   const full=list.length>=8;
   frame('list',(stale?'上次名单  ':'通讯录  ')+list.length+'/8',me?'返回':'刷新',me?waitMouse:directory,'选择',()=>rows()[selected]?.click());
-  if(!full)display.append(newContact());
+  const ended=shownPhase==='closed'||shownPhase==='cleared';
+  if(!full&&!ended)display.append(newContact());
   for(const item of list){
     const btn=element('button','row');
     btn.dataset.id=item.id;
@@ -354,7 +357,11 @@ function showList(data,stale=false){
     if(item===last)display.prepend(btn);
     else display.append(btn);
   }
-  if(!list.length){
+  if(!list.length&&ended){
+    display.append(element('span','notice',shownPhase==='cleared'?'活动已结束，通讯录已清理。':'活动已结束，不能再新建名片。'));
+    control(action,'刷新',directory);
+    control(cancel,'返回',pausePhone);
+  }else if(!list.length){
     const icon=element('div','book');
     icon.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 0h22v2h2v20h-2v2H4v-4H1v-2h3v-5H1v-2h3V6H1V4h3zm2 2v2h2v2H6v5h2v2H6v5h2v2H6v2h20V2zm6 4h2V4h5v2h2v5h-2v2h-5v-2h-2zm-2 10h3v-2h7v2h3v4H10zM29 3h3v5h-3zm0 7h3v5h-3zm0 7h3v5h-3z"/></svg>';
     display.append(icon,element('div','hint','第一页还空着。要把名字写在这儿吗？'));
@@ -383,7 +390,7 @@ function warmDirectory(){
     if(page||me)return;
     clearTimeout(entryTimer);
     earlyBook={data,time:Date.now()};
-    const started=['open','closed'].includes(cards.entryPhase());
+    const started=['open','closed','cleared'].includes(cards.entryPhase());
     if(started&&task!=='directory'){
       // Also handle a host opening voting while the guest is still by the fire.
       waitPhone();
@@ -411,7 +418,7 @@ async function directory(){
     action.disabled=true;
     const status=element('span','notice','正在读取…');
     display.append(status);
-    if(cards.shared&&!cards.last()&&!me){
+    if(cards.shared&&!cards.last()&&!me&&!['closed','cleared'].includes(cards.entryPhase())){
       slow=setTimeout(()=>{
         if(!status.isConnected||page!=='loading')return;
         const add=newContact();
@@ -461,7 +468,7 @@ async function refreshList(duringPickup=false){
   const before=list;
   try{
     const data=await cards.list();
-    if(page==='list'&&list===before&&visible()&&(showingCache||JSON.stringify(before)!==JSON.stringify(data))){
+    if(page==='list'&&list===before&&visible()&&(showingCache||shownPhase!==cards.entryPhase()||JSON.stringify(before)!==JSON.stringify(data))){
       showList(data);
     }
   }catch{ /* Keep the last known list. Manual refresh reports network failures. */ }
@@ -575,7 +582,7 @@ async function submit(item,claim){
       directoryCursor=null;
       errorScreen(e.message,directory,directory);
       control(action,'通讯录',directory);
-    }else if(e.code==='AUTH'||e.code==='FULL'){
+    }else if(e.code==='AUTH'||e.code==='FULL'||e.code==='CLOSED'){
       cards.forgetBook();
       cards.signOut(); me=null; startChapter('intro'); directoryCursor=null;
       errorScreen(e.message,directory,directory);
@@ -604,7 +611,10 @@ function keypress(key){
     field.setRangeText(key,field.selectionStart,field.selectionEnd,'end');
     field.dispatchEvent(new Event('input'));field.focus();
   }else if(page==='gallery'&&presets&&/^[1-8]$/.test(key))chooseAvatar('p'+lcd.order[Number(key)-1]);
-  else if(page==='ballot'&&/^[0-8]$/.test(key))focusRow(key==='0'?8:Number(key)-1);
+  else if(page==='ballot'&&/^[0-8]$/.test(key)){
+    const index=rows().findIndex(row=>key==='0'?row.classList.contains('abstain'):row.dataset.id==='0'+key);
+    if(index>=0)focusRow(index);
+  }
   else if(page==='list')$(key==='0'?'.row.add':'[data-id="0'+key+'"]')?.click();
   room.beep(660);
 }
