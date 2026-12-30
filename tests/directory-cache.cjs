@@ -10,7 +10,7 @@ const headers={'Access-Control-Allow-Origin':new URL(base).origin,
 const card={id:'01',name:'松子',avatar:'p1'};
 const tiles=Object.fromEntries(Array.from({length:8},(_,i)=>['p'+(i+1),'V'.repeat(3840)]));
 const full='data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';
-const book='402.book.sandbox.v2',art='402.lcd.sandbox.v2';
+const book='xmas.book.sandbox.v2',art='xmas.lcd.sandbox.v2';
 async function run(browser,mode){
  const p=await browser.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'});
  p.setDefaultTimeout(7000);

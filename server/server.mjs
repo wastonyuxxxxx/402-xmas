@@ -105,7 +105,7 @@ export async function serve({port=0,open=false}={}){
   return {origin,hostKey,db,close(){server.close();server.closeAllConnections();db.raw.close()}};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
-  const {origin,hostKey}=await serve({port:4023,open:process.argv.includes('--open')});
+  const {origin,hostKey}=await serve({port:4173,open:process.argv.includes('--open')});
   console.log('本机八张示例名片',origin+'/');
   console.log('本机临时主持人入口',origin+'/desk/#'+hostKey);
 }

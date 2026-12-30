@@ -10,7 +10,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>402-xmas</title>
   <meta property="og:title" content="402-xmas">
-  <link rel="stylesheet" href="style.css?v=demo1">
+  <link rel="stylesheet" href="style.css?v=menu2">
 </head>
 <body>
 <main id="scene" data-phase="intro">
@@ -76,23 +76,25 @@
       <path d="M2 2h3v2h2v2h2V4h2V2h3v3h-2v2h-2v2h2v2h2v3h-3v-2H9v-2H7v2H5v2H2v-3h2V9h2V7H4V5H2z"/>
     </svg>
   </button>
-  <nav class="demo-nav" aria-label="本机试玩">
-    <span>本机试玩</span>
-    <a id="letter-mode" href="?mode=letter">来信</a>
-    <a id="vote-mode" href="?mode=vote">投票</a>
-    <button id="reset-demo" title="清空本标签页的演示数据" aria-label="清空本标签页的演示数据">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1h2v2h1V2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V9h2v2h2v1h4v-1h2V5h-2V4H6v1H5v1h2v2H2Z"/></svg>
-    </button>
-  </nav>
   <div class="tools">
-    <button id="sound" aria-label="关闭声音" title="关闭声音" aria-pressed="true">
-      <span id="sound-tip" hidden aria-hidden="true">点按开声</span>
-      <svg viewBox="0 0 20 20">
-        <path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1z"/>
-        <path class="on" d="M12 7h2v6h-2zm3-3h2v2h2v8h-2v2h-2v-2h1V6h-1z"/>
-        <path class="off" d="M12 7h2v2h2V7h2v2h-2v2h2v2h-2v-2h-2v2h-2v-2h2V9h-2z"/>
-      </svg>
+    <button id="menu-toggle" aria-label="菜单" aria-expanded="false" aria-controls="menu-panel">
+      <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M1 2h14v2H1zm0 5h14v2H1zm0 5h14v2H1z"/></svg>
     </button>
+    <div id="menu-panel" hidden>
+      <nav class="demo-nav" aria-label="切换玩法">
+        <a id="letter-mode" href="?mode=letter">来信</a>
+        <a id="vote-mode" href="?mode=vote">投票</a>
+        <button id="reset-demo" title="清空本标签页的来信和投票进度">重置进度</button>
+      </nav>
+      <button id="sound" aria-label="关闭声音" title="关闭声音" aria-pressed="true">
+        <span id="sound-tip" hidden aria-hidden="true">点按开声</span>
+        <svg viewBox="0 0 20 20">
+          <path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1z"/>
+          <path class="on" d="M12 7h2v6h-2zm3-3h2v2h2v8h-2v2h-2v-2h1V6h-1z"/>
+          <path class="off" d="M12 7h2v2h2V7h2v2h-2v2h2v2h-2v-2h-2v2h-2v-2h2V9h-2z"/>
+        </svg>
+      </button>
+    </div>
   </div>
   <dialog id="print" aria-label="彩色照片">
     <form method="dialog"><button id="dismiss" aria-label="收起照片">×</button></form>
@@ -101,16 +103,16 @@
     </figure>
   </dialog>
 </main>
-<script src="story.js?v=demo1"></script>
-<script src="portrait.js?v=demo1"></script>
-<script src="room.js?v=demo1"></script>
-<script src="icons.js?v=demo1"></script>
-<script src="demo.js?v=demo1"></script>
-<script src="lcd.js?v=demo1"></script>
-<script src="notice.js?v=demo1"></script>
-<script src="topics.js?v=demo1"></script>
-<script src="dialogue.js?v=demo1"></script>
-<script src="poll.js?v=demo1"></script>
-<script src="game.js?v=demo1"></script>
+<script src="story.js?v=menu2"></script>
+<script src="portrait.js?v=menu2"></script>
+<script src="room.js?v=menu2"></script>
+<script src="icons.js?v=menu2"></script>
+<script src="demo.js?v=menu2"></script>
+<script src="lcd.js?v=menu2"></script>
+<script src="notice.js?v=menu2"></script>
+<script src="topics.js?v=menu2"></script>
+<script src="dialogue.js?v=menu2"></script>
+<script src="poll.js?v=menu2"></script>
+<script src="game.js?v=menu2"></script>
 </body>
 </html>

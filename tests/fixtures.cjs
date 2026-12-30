@@ -6,7 +6,7 @@ const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 // In-memory shared client for tests that delay or drop the two fake transports.
 // All network requests are intercepted by Playwright in those tests.
 const mockRoom=require('../server/page.cjs')(
-  '<meta name="shared" content="" data-api="https://room.test" data-public="402" data-dialogue="./dialogue.txt" data-backup="https://relay.test/">'
+  '<meta name="shared" content="" data-api="https://room.test" data-public="demo" data-dialogue="./dialogue.txt" data-backup="https://relay.test/">'
 ).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'')
  .replace(/<script src="([a-z]+\.js)(?:\?[^"]*)?"><\/script>/g,(_,name)=>'<script>'+read(name)+'</script>')
  .replace(/<link rel="stylesheet"[^>]*>/,()=>'<style>'+read('style.css')+'</style>');

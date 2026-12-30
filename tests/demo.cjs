@@ -38,14 +38,17 @@ async function check(engine){
       if(process.env.DEMO_SHOTS)await p.screenshot({path:require('node:path').join(process.env.DEMO_SHOTS,name+'.png')});
     };
     await p.goto(demoURL+'#ignored');
+    assert(!await p.isVisible('#menu-panel'));
+    await tap('#menu-toggle');
     await p.waitForSelector('#letter-mode[aria-current=page]');
     assert.equal(new URL(p.url()).hash,'');
     await p.waitForFunction(()=>document.fonts.status==='loaded');
     for(const width of [320,360,375,430]){
       await p.setViewportSize({width,height:667});
-      assert(await p.evaluate(()=>document.querySelector('.demo-nav').getBoundingClientRect().right<
-        document.querySelector('.tools').getBoundingClientRect().left),'overlapping demo and sound controls');
+      assert(await p.evaluate(()=>document.querySelector('#menu-panel').getBoundingClientRect().right<=innerWidth));
     }
+    await p.keyboard.press('Escape');
+    assert(!await p.isVisible('#menu-panel'));
     await p.setViewportSize({width:375,height:667});
     await snap('letter');
     await pickup('mouse');await tap('#skip-lines');await pickup('phone');
@@ -55,8 +58,8 @@ async function check(engine){
     await pickup('mouse');await tap('#skip-lines');await pickup('phone');
     assert.match(await p.innerText('.sms-copy'),/试读/);
     await tap('#put-down');await untouched();
-    await tap('#vote-mode');
-    await p.waitForSelector('#vote-mode[aria-current=page]');
+    await tap('#menu-toggle');await tap('#vote-mode');
+    await p.waitForSelector('#vote-mode[aria-current=page]',{state:'attached'});
     await pickup('phone');
     assert.equal(await p.locator('.row[data-id]').count(),8);
     assert.doesNotMatch(await p.textContent('#display'),/试读/);
@@ -74,6 +77,7 @@ async function check(engine){
     await other.goto(demoURL);
     assert.equal(await other.evaluate(()=>sessionStorage.length),1);
     await other.close();
+    await tap('#menu-toggle');
     await Promise.all([p.waitForEvent('domcontentloaded'),tap('#reset-demo')]);
     await p.waitForFunction(()=>sessionStorage.length===1);
     assert.deepEqual(await p.evaluate(()=>[localStorage.unrelated,sessionStorage['another-app']]),['keep','keep']);

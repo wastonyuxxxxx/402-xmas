@@ -404,7 +404,7 @@ $('login').onsubmit=e=>{
 };
 $('refresh').onclick=()=>update();
 $('logout').onclick=()=>{
-  try{sessionStorage.removeItem('402.localDesk')}catch{}
+  try{sessionStorage.removeItem('xmas.localDesk')}catch{}
   logout();
 };
 setInterval(()=>{if(key&&!document.hidden&&!$('board').hidden&&!$('confirm').open&&!$('editor').open&&['准备中','投票中'].includes($('phase').textContent))update()},5000);
@@ -413,9 +413,9 @@ if(location.hostname==='127.0.0.1'){
   if(/^#[a-f0-9]{64}$/.test(location.hash)){
     key=location.hash.slice(1);
     history.replaceState(null,'',location.pathname);
-    try{sessionStorage.setItem('402.localDesk',key)}catch{}
+    try{sessionStorage.setItem('xmas.localDesk',key)}catch{}
   }else{
-    try{key=sessionStorage.getItem('402.localDesk')||''}catch{}
+    try{key=sessionStorage.getItem('xmas.localDesk')||''}catch{}
   }
   if(key)update();
 }

@@ -110,7 +110,7 @@ async function setup(p) {
   await room(p,'mouse');
   await rotate(portrait);
   await room(p,'mouse');
-  if (await p.getAttribute('#sound','aria-pressed')==='true') await p.click('#sound');
+  if (await p.getAttribute('#sound','aria-pressed')==='true') {await p.click('#menu-toggle');await p.click('#sound')}
   assert.equal(await p.getAttribute('#sound','aria-pressed'),'false');
   await enter(p,'mouse');
   await p.waitForSelector('#dialog:not(.typing)');

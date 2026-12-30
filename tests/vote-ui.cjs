@@ -115,7 +115,7 @@ async function check(){
   const h=await host();
   assert.equal(await h.page.locator('#cards [data-edit]').count(),8);
   const last=await view(360,700);
-  await last.page.addInitScript(()=>localStorage.setItem('402.shared.v1.last','08'));
+  await last.page.addInitScript(()=>localStorage.setItem('xmas.shared.v1.last','08'));
   await last.page.goto(origin+'/');await last.mouse();await last.skip();await last.phone();
   await last.wait('.row:first-child.selected[data-id="08"]');
   assert.equal(await last.text('.row:first-child small'),'上次使用');

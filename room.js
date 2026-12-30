@@ -45,6 +45,8 @@ const room = (() => {
   const chatterData = fetch('assets/chatter.wav')
     .then(res => res.ok ? res.arrayBuffer() : null).catch(() => null);
   let syllables, speaking, voiceToken = 0;
+  const muteKey='xmas.sound.muted';
+  try{enabled=sessionStorage.getItem(muteKey)!=='yes'}catch{}
   function splitChatter(buffer) {
     const size = Math.floor(buffer.length / 8);
     const pcm = buffer.getChannelData(0);
@@ -133,6 +135,10 @@ const room = (() => {
   }
   function toggleSound() {
     if (!(blocked && wantsMusic())) enabled = !enabled;
+    try{
+      if(enabled)sessionStorage.removeItem(muteKey);
+      else sessionStorage.setItem(muteKey,'yes');
+    }catch{}
     if (!enabled) stopChatter();
     syncAudio();
     if (enabled) unlock();
@@ -149,22 +155,48 @@ const room = (() => {
     osc.start(at);
     osc.stop(at + length);
   }
-  soundButton.addEventListener('click', toggleSound);
+  const tools=byId('menu-toggle').parentElement, menu=byId('menu-panel'), toggle=byId('menu-toggle');
+  function setMenu(open){
+    menu.hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+  }
+  toggle.onclick=()=>setMenu(menu.hidden);
+  soundButton.onclick=()=>{toggleSound();setMenu(false);toggle.focus({preventScroll:true})};
+  document.addEventListener('click',e=>{
+    if(!menu.hidden&&!tools.contains(e.target)){
+      setMenu(false);
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  },true);
+  tools.addEventListener('keydown',e=>{
+    if(e.key==='Tab')setTimeout(()=>{if(!tools.contains(document.activeElement))setMenu(false)},0);
+  });
+  document.addEventListener('keydown',e=>{
+    if(!menu.hidden&&e.key==='Escape'){
+      setMenu(false);
+      toggle.focus({preventScroll:true});
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }else if(tools.contains(e.target)&&e.key!=='Tab'){
+      e.stopImmediatePropagation();
+    }
+  },true);
   for(const [host,event] of [[document,'WeixinJSBridgeReady'],[window,'pageshow']]){
     host.addEventListener(event,()=>{resumeVideo();syncAudio()});
   }
   for (const gesture of ['pointerdown','touchend']){
     scene.addEventListener(gesture, e=>{
       resumeVideo();
-      if (enabled && !soundButton.contains(e.target) && inRoom() && ring.paused) syncAudio();
+      if (enabled && !tools.contains(e.target) && inRoom() && ring.paused) syncAudio();
     }, {passive:true, capture:true});
   }
   scene.addEventListener('click', event => {
     resumeVideo();
-    if (!soundButton.contains(event.target)) unlock();
+    if (!tools.contains(event.target)) unlock();
   }, true);
   document.addEventListener('keydown', event => {
-    if (!event.repeat && event.key !== 'Tab' && !soundButton.contains(event.target)) unlock();
+    if (!event.repeat && event.key !== 'Tab' && !tools.contains(event.target)) unlock();
   }, true);
 
   // Keep the fire alive behind the raised phone without a second mouse.

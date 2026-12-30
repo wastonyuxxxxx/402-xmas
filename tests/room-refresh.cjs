@@ -20,7 +20,7 @@ async function verify(){
  await phone.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.origin===host){
-     const name=u.pathname.slice('/402/'.length)||'index.html';
+     const name=u.pathname.slice('/preview/'.length)||'index.html';
      if(name==='index.html')return route.fulfill({body:mockRoom,contentType:'text/html'});
      const file=path.resolve(root,name);
      if(!file.startsWith(root+'/'))return route.abort();
@@ -31,9 +31,9 @@ async function verify(){
    if(req.method()==='OPTIONS')return route.fulfill({...opts,status:204});
    const relay=u.origin!==api;
    const data=relay?req.postDataJSON():null;
-   if(relay)assert.equal(data.room,'402'.repeat(12));
+   if(relay)assert.equal(data.room,'abc'.repeat(12));
    else{
-     assert.equal(u.searchParams.get('room'),'402');
+     assert.equal(u.searchParams.get('room'),'demo');
      assert(!req.headers()['x-room-key']);
    }
    if(u.pathname.endsWith('portraits')||data?.pictures){
@@ -46,7 +46,7 @@ async function verify(){
    if(mockRoom.includes('data-backup='))assert(relay);
    return route.fulfill({...opts,json:[{name:'测试',avatar:'p1',id:'01'}]});
  });
- await phone.goto(host+'/402/');
+ await phone.goto(host+'/preview/');
  await phone.waitForFunction(()=>typeof earlyBook!=='undefined'&&earlyBook?.data.length===1);
  assert.equal(count,2);
  const button=phone.locator('#pickup'),ring=phone.locator('#ring');

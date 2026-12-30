@@ -127,7 +127,7 @@ async function run(browser) {
   assert.equal(await screen(),intro);
   await next();
   await p.evaluate(()=>{
-    const key='402.notice.'+story.sent+'.demo.01';
+    const key='xmas.notice.'+story.sent+'.demo.01';
     localStorage.setItem(key,JSON.stringify({stage:'reading',letter:true,topic:'drink',offset:31,heard:['pantry']}));
   });
   await p.reload();await claim('01');await topic('arrival');assert.equal(await screen(),intro);

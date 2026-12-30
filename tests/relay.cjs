@@ -14,7 +14,7 @@ function client(fetch) {
 }
 async function checkClaimRetry(){
   const keys=[],routes=[];
-  const meta={content:'402'.repeat(12),dataset:{api:primary,backup,public:'402'}};
+  const meta={content:'abc'.repeat(12),dataset:{api:primary,backup,public:'demo'}};
   const card={id:'01',name:'松子',avatar:'p2'};
   const fetch=async(url,options)=>{
     const via=url===backup;

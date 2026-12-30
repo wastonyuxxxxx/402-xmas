@@ -16,6 +16,6 @@ pending-assets/
 references/
 deliverables/
 *presets.json
-402-contacts*.json
+*contacts*.json
 test-results/
 playwright-report/

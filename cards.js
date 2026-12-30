@@ -2,9 +2,9 @@
 const cards = (() => {
   const shared = location.protocol !== 'file:' && document.querySelector('meta[name="shared"]');
   if(shared&&!shared.content)shared.content=location.hash.slice(1).split(/[?&#]/,1)[0].trim();
-  if(shared&&!shared.content&&shared.dataset.public==='402')shared.content='402'.repeat(12);
-  const directoryKey = '402.demo.v1.cards';
-  const lastKey = shared ? '402.shared.v1.last' : '402.demo.v1.last';
+  if(shared&&!shared.content&&shared.dataset.public==='demo')shared.content='abc'.repeat(12);
+  const directoryKey = 'xmas.demo.v1.cards';
+  const lastKey = shared ? 'xmas.shared.v1.last' : 'xmas.demo.v1.last';
   let session = null, pendingCreate = null, pendingClaim = null, inFlight = null, generation = 0;
   const failure = (code, message) => Object.assign(new Error(message), {code});
   const token = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),
@@ -12,11 +12,11 @@ const cards = (() => {
   const validId = id => typeof id === 'string' && /^0[1-8]$/.test(id);
   const validAvatar = avatar => typeof avatar === 'string' && (/^p[1-8]$/.test(avatar) ||
     (avatar.startsWith('rgb:') && avatar.length === 9220 && !/[^A-Za-z0-9+/]/.test(avatar.slice(4))));
-  const publicBook=shared&&shared.dataset.public==='402'&&shared.content==='402'.repeat(12);
+  const publicBook=shared&&shared.dataset.public==='demo'&&shared.content==='abc'.repeat(12);
   const validList=rows=>Array.isArray(rows)&&rows.length<=8&&
     rows.every(c=>validId(c?.id)&&typeof c.name==='string'&&c.name.trim()&&validAvatar(c.avatar))&&
     new Set(rows.map(c=>c.id)).size===rows.length;
-  const cacheKey='402.book.sandbox.v2',ttl=15*60*1000;
+  const cacheKey='xmas.book.sandbox.v2',ttl=15*60*1000;
   function forgetBook(){
     if(publicBook)try{localStorage.removeItem(cacheKey)}catch{}
   }
@@ -134,8 +134,8 @@ const cards = (() => {
     const simple=!body&&publicBook;
     const mobile=body&&publicBook&&shared.dataset.api&&shared.dataset.backup;
     const entry=!body&&!pictures;
-    const query=simple?'?room=402'+(art?'&art='+art:entry?'&entry=1':''):entry?'?entry=1':'';
-    const routes=[mobile?{url:shared.dataset.api+path+'?room=402',method:'POST',
+    const query=simple?'?room=demo'+(art?'&art='+art:entry?'&entry=1':''):entry?'?entry=1':'';
+    const routes=[mobile?{url:shared.dataset.api+path+'?room=demo',method:'POST',
       headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,session:key})}:
       {url:shared.dataset.api+path+query,method:body?'POST':'GET',
       headers:simple?{}:headers,body:body?JSON.stringify(body):undefined}];
@@ -303,7 +303,7 @@ const cards = (() => {
     session = pendingCreate = pendingClaim = inFlight = null;
     if (shared && key) await request({op:'signOut'}, key).catch(() => {});
   }
-  const artKey='402.lcd.sandbox.v2';
+  const artKey='xmas.lcd.sandbox.v2';
   function saveLCD(tiles){
     if(publicBook)try{
       localStorage.setItem(artKey,JSON.stringify({at:Date.now(),tiles}));

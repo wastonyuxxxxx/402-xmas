@@ -32,7 +32,7 @@ async function test(browser){
  async function round(stage,way){
    await p.goto(base,{waitUntil:'domcontentloaded',timeout:30000});
    await p.evaluate(stage=>{
-     const key='402.notice.legacy.shared.01';
+     const key='xmas.notice.legacy.shared.01';
      if(stage)localStorage.setItem(key,JSON.stringify({stage,topic:'drink',heard:['pantry'],offset:73}));
      else localStorage.removeItem(key);
    },stage);
